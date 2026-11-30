@@ -39,6 +39,7 @@ yarn-error.log*
 !/data/datasets/.gitkeep
 /data/*.db
 /data/*.db-journal
+/data/backups/*
 /data/figures/*
 !/data/figures/.gitkeep
 /data/reports/*

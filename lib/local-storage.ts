@@ -2,7 +2,21 @@ import fs from 'fs';
 import path from 'path';
 import prisma from './db';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
+export function getDataDir(): string {
+  if (process.env.VERCEL === '1') {
+    return path.join(/*turbopackIgnore: true*/ '/tmp', 'researchmate-data');
+  }
+  return path.join(/*turbopackIgnore: true*/ process.cwd(), 'data');
+}
+
+export function getDatabaseFilePath(): string {
+  if (process.env.VERCEL === '1') {
+    return '/tmp/researchmate.db';
+  }
+  return path.join(getDataDir(), 'researchmate.db');
+}
+
+const DATA_DIR = getDataDir();
 const DATASETS_DIR = path.join(DATA_DIR, 'datasets');
 const FIGURES_DIR = path.join(DATA_DIR, 'figures');
 const REPORTS_DIR = path.join(DATA_DIR, 'reports');
@@ -214,7 +228,7 @@ export async function getLocalStorageStats(): Promise<{
   };
 }> {
   ensureDirectories();
-  const dbFile = path.join(DATA_DIR, 'researchmate.db');
+  const dbFile = getDatabaseFilePath();
   let dbSize = 0;
   if (fs.existsSync(dbFile)) {
     dbSize = fs.statSync(dbFile).size;

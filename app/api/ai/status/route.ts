@@ -17,7 +17,11 @@ export async function GET(req: NextRequest) {
       if (settings?.ollamaModel) defaultOllamaModel = settings.ollamaModel;
     } catch {}
 
-    const ollamaStatus = await checkOllamaStatus(ollamaEndpoint);
+    const isLocalOllamaUrl = ollamaEndpoint.includes('localhost') || ollamaEndpoint.includes('127.0.0.1');
+    const ollamaStatus =
+      process.env.VERCEL === '1' && isLocalOllamaUrl
+        ? { online: false, models: [], error: 'Local Ollama unavailable in serverless runtime' }
+        : await checkOllamaStatus(ollamaEndpoint);
 
     // Determine current primary AI provider
     let primaryProvider = 'offline_scientific_engine';

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import prisma from '@/lib/db';
+import { getDataDir } from '@/lib/local-storage';
 
 export async function GET() {
   try {
@@ -16,7 +17,7 @@ export async function GET() {
       const exists = d.filePath && fs.existsSync(d.filePath);
       if (!exists) {
         // Also check default fallback
-        const fallback = path.join(process.cwd(), 'data', 'datasets', `${d.id}.json`);
+        const fallback = path.join(getDataDir(), 'datasets', `${d.id}.json`);
         if (!fs.existsSync(fallback)) {
           missingDatasets.push({
             id: d.id,

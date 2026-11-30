@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { getDataDir, getDatabaseFilePath } from '@/lib/local-storage';
 
 export async function POST(req: NextRequest) {
   try {
-    const dataDir = path.join(process.cwd(), 'data');
+    const dataDir = getDataDir();
     const backupsDir = path.join(dataDir, 'backups');
     if (!fs.existsSync(backupsDir)) {
       fs.mkdirSync(backupsDir, { recursive: true });
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
     fs.mkdirSync(backupFolder, { recursive: true });
 
     // Copy SQLite database
-    const dbSource = path.join(dataDir, 'researchmate.db');
+    const dbSource = getDatabaseFilePath();
     let dbCopied = false;
     if (fs.existsSync(dbSource)) {
       fs.copyFileSync(dbSource, path.join(backupFolder, 'researchmate.db'));
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   try {
-    const backupsDir = path.join(process.cwd(), 'data', 'backups');
+    const backupsDir = path.join(getDataDir(), 'backups');
     if (!fs.existsSync(backupsDir)) {
       return NextResponse.json({ backups: [] });
     }

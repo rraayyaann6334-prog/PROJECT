@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { getDataDir, getDatabaseFilePath } from '@/lib/local-storage';
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'backupName is required' }, { status: 400 });
     }
 
-    const dataDir = path.join(process.cwd(), 'data');
+    const dataDir = getDataDir();
     const backupFolder = path.join(dataDir, 'backups', backupName);
 
     if (!fs.existsSync(backupFolder)) {
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     // Restore database
     const backupDb = path.join(backupFolder, 'researchmate.db');
     if (fs.existsSync(backupDb)) {
-      fs.copyFileSync(backupDb, path.join(dataDir, 'researchmate.db'));
+      fs.copyFileSync(backupDb, getDatabaseFilePath());
     }
 
     // Restore datasets

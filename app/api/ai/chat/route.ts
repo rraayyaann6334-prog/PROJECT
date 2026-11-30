@@ -91,7 +91,11 @@ export async function POST(req: NextRequest) {
         if (settings?.ollamaModel) defaultModel = settings.ollamaModel;
       } catch {}
 
-      const ollamaStatus = await checkOllamaStatus(endpoint);
+      const isLocalOllamaUrl = endpoint.includes('localhost') || endpoint.includes('127.0.0.1');
+      const ollamaStatus =
+        process.env.VERCEL === '1' && isLocalOllamaUrl
+          ? { online: false, models: [], error: 'Local Ollama unavailable in serverless runtime' }
+          : await checkOllamaStatus(endpoint);
       if (ollamaStatus.online) {
         try {
           const chosenModel = model || defaultModel;
