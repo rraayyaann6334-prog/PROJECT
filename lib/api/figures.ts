@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/lib/db';
+import prisma, { ensureProjectExists } from '@/lib/db';
 
 export async function GET(req: NextRequest) {
   try {
@@ -42,10 +42,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const projectCheck = await ensureProjectExists(projectId);
+    if (!projectCheck.exists) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+    }
+
+    let validDatasetId: string | null = null;
+    if (datasetId) {
+      const dsExists = await prisma.dataset.findUnique({ where: { id: datasetId }, select: { id: true } });
+      if (dsExists) validDatasetId = dsExists.id;
+    }
+
     const figure = await prisma.scientificFigure.create({
       data: {
         projectId,
-        datasetId: datasetId || null,
+        datasetId: validDatasetId,
         title,
         chartType,
         journalPreset,

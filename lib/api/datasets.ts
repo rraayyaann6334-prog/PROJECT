@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
-import prisma from '@/lib/db';
+import prisma, { ensureProjectExists } from '@/lib/db';
 import { parseCSVString, parseExcelBuffer, inspectDataset } from '@/lib/data-processor';
 import { saveDatasetFile } from '@/lib/local-storage';
 
@@ -107,6 +107,14 @@ export async function POST(req: NextRequest) {
 
     if (!rows || rows.length === 0) {
       return NextResponse.json({ error: 'Parsed dataset contains zero records or is invalid' }, { status: 400 });
+    }
+
+    const projectCheck = await ensureProjectExists(projectId);
+    if (!projectCheck.exists) {
+      return NextResponse.json(
+        { error: 'Referenced research project no longer exists. Please select or create a project first.' },
+        { status: 404 }
+      );
     }
 
     // Inspect columns & data quality

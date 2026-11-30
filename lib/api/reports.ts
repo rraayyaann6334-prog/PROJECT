@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/lib/db';
+import prisma, { ensureProjectExists } from '@/lib/db';
 
 export async function GET(req: NextRequest) {
   try {
@@ -32,6 +32,11 @@ export async function POST(req: NextRequest) {
 
     if (!projectId || !title) {
       return NextResponse.json({ error: 'projectId and title are required' }, { status: 400 });
+    }
+
+    const projectCheck = await ensureProjectExists(projectId);
+    if (!projectCheck.exists) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
     const report = await prisma.researchReport.create({

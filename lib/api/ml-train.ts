@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/lib/db';
+import prisma, { ensureProjectExists } from '@/lib/db';
 import { readDatasetFile } from '@/lib/local-storage';
 import {
   trainModel,
@@ -84,6 +84,16 @@ export async function POST(req: NextRequest) {
       ...result.metrics,
       ...(cvResult ? { crossValidation: cvResult } : {}),
     };
+
+    const projectCheck = await ensureProjectExists(projectId);
+    if (!projectCheck.exists) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+    }
+
+    const dsCheck = await prisma.dataset.findUnique({ where: { id: datasetId }, select: { id: true } });
+    if (!dsCheck) {
+      return NextResponse.json({ error: 'Dataset metadata not found. Please re-open or re-upload dataset.' }, { status: 404 });
+    }
 
     const modelRecord = await prisma.mlModel.create({
       data: {

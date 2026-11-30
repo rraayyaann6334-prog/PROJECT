@@ -58,7 +58,18 @@ export default function ProjectDatasetsPage() {
         method: 'POST',
         body: formData,
       });
-      const data = await res.json();
+      if (res.status === 413) {
+        throw new Error(
+          'Dataset exceeds Vercel’s 4.5 MB upload payload limit. Upload files under 4 MB on Vercel or run locally at localhost:3000 for files up to 150 MB.'
+        );
+      }
+      const rawText = await res.text();
+      let data: any = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        throw new Error(rawText || `Upload failed with status ${res.status}`);
+      }
       if (!res.ok) throw new Error(data.error || 'Upload failed');
       await fetchDatasets();
     } catch (err: any) {

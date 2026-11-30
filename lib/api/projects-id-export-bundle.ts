@@ -23,10 +23,12 @@ export async function GET(
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    // Attach dataset raw data
+    const compact = req.nextUrl.searchParams.get('compact') === '1';
+
+    // Attach dataset raw data (capped cleanly when syncing compact serverless snapshots)
     const datasetsWithData = project.datasets.map((d) => ({
       ...d,
-      rows: readDatasetFile(d.id),
+      rows: compact ? readDatasetFile(d.id, 2000, 120000) : readDatasetFile(d.id),
     }));
 
     const bundle = {

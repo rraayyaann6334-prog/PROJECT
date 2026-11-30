@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/lib/db';
+import prisma, { ensureProjectExists } from '@/lib/db';
 import { readDatasetFile } from '@/lib/local-storage';
 import {
   calculateDescriptive,
@@ -312,10 +312,15 @@ export async function POST(req: NextRequest) {
 
     let savedRecord = null;
     if (save && projectId) {
+      const projectCheck = await ensureProjectExists(projectId);
+      if (!projectCheck.exists) {
+        return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+      }
+      const dsExists = await prisma.dataset.findUnique({ where: { id: datasetId }, select: { id: true } });
       savedRecord = await prisma.statisticalAnalysis.create({
         data: {
           projectId,
-          datasetId,
+          datasetId: dsExists ? datasetId : null,
           title: title || `${analysisType.toUpperCase().replace('_', ' ')} on ${columns.join(', ')}`,
           analysisType,
           selectedColumns: JSON.stringify(columns),

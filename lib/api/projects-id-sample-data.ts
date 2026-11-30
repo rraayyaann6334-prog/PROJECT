@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/lib/db';
+import prisma, { ensureProjectExists } from '@/lib/db';
 import { SAMPLE_DATASETS } from '@/lib/sample-datasets';
 import { inspectDataset } from '@/lib/data-processor';
 import { saveDatasetFile } from '@/lib/local-storage';
@@ -14,6 +14,14 @@ export async function POST(
     const { id: projectId } = await params;
     const body = await req.json();
     const sampleId = body.sampleId || 'clinical_trial';
+
+    const projectCheck = await ensureProjectExists(projectId);
+    if (!projectCheck.exists) {
+      return NextResponse.json(
+        { error: 'Referenced research project was not found. Please recreate or reopen the project.' },
+        { status: 404 }
+      );
+    }
 
     const sample = SAMPLE_DATASETS.find((s) => s.id === sampleId) || SAMPLE_DATASETS[0];
     const data = sample.data;

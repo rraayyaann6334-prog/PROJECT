@@ -46,5 +46,43 @@ export const prisma =
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 
+/**
+ * Ensures the referenced project exists before inserting child records.
+ * On Vercel ephemeral /tmp SQLite, auto-recovers the project row if missing
+ * (e.g. after a serverless cold start) to prevent foreign key failures.
+ */
+export async function ensureProjectExists(
+  projectId: string,
+  fallbackTitle?: string
+): Promise<{ exists: boolean; recovered?: boolean }> {
+  if (!projectId) return { exists: false };
+
+  const existing = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { id: true },
+  });
+  if (existing) {
+    return { exists: true };
+  }
+
+  if (process.env.VERCEL === '1') {
+    await prisma.project.upsert({
+      where: { id: projectId },
+      update: {},
+      create: {
+        id: projectId,
+        title: fallbackTitle || 'Research Project',
+        description: '',
+        fieldOfStudy: 'General Science',
+        targetJournal: 'Nature',
+        tags: '[]',
+      },
+    });
+    return { exists: true, recovered: true };
+  }
+
+  return { exists: false };
+}
+
 export default prisma;
 
