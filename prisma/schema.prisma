@@ -1,0 +1,145 @@
+// ResearchMate Local SQLite Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id            String    @id @default(uuid())
+  title         String
+  description   String?
+  fieldOfStudy  String    @default("General Science")
+  targetJournal String    @default("Nature")
+  tags          String    @default("[]") // JSON string array
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  datasets      Dataset[]
+  analyses      StatisticalAnalysis[]
+  figures       ScientificFigure[]
+  mlModels      MlModel[]
+  reports       ResearchReport[]
+  auditLogs     AuditLog[]
+}
+
+model Dataset {
+  id                 String    @id @default(uuid())
+  projectId          String
+  name               String
+  originalFilename   String
+  fileType           String    @default("csv") // csv, tsv, xlsx, xls
+  filePath           String
+  rowCount           Int       @default(0)
+  columnCount        Int       @default(0)
+  fileSizeBytes      Int       @default(0)
+  columnsMetadata    String    @default("[]") // JSON array of column objects
+  dataQualityReport  String    @default("{}") // JSON summary
+  isCleaned          Boolean   @default(false)
+  parentDatasetId    String?
+  cleaningSteps      String    @default("[]") // JSON array
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  project            Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  analyses           StatisticalAnalysis[]
+  figures            ScientificFigure[]
+  mlModels           MlModel[]
+}
+
+model StatisticalAnalysis {
+  id               String    @id @default(uuid())
+  projectId        String
+  datasetId        String?
+  title            String
+  analysisType     String    // descriptive, ttest_ind, ttest_paired, anova_oneway, mann_whitney, kruskal_wallis, pearson_corr, spearman_corr, chi_square, linear_regression, normality_test
+  selectedColumns  String    @default("[]") // JSON array
+  groupColumn      String?
+  parameters       String    @default("{}") // JSON object
+  results          String    @default("{}") // JSON object
+  interpretation   String?
+  createdAt        DateTime  @default(now())
+
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  dataset          Dataset?  @relation(fields: [datasetId], references: [id], onDelete: SetNull)
+}
+
+model ScientificFigure {
+  id               String    @id @default(uuid())
+  projectId        String
+  datasetId        String?
+  title            String
+  chartType        String    // scatter_regression, box_jitter, violin, grouped_bar_error, heatmap_corr, volcano, pca_biplot, histogram_kde
+  journalPreset    String    @default("nature") // nature, science, cell, ieee, lancet, minimal_academic
+  colorPalette     String    @default("viridis") // viridis, cividis, magma, plasma, set1, grayscale
+  columnMappings   String    @default("{}") // JSON object
+  figureConfig     String    @default("{}") // JSON object (DPI, labels, units, dimensions, brackets)
+  svgContent       String?   // Raw vector SVG
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  dataset          Dataset?  @relation(fields: [datasetId], references: [id], onDelete: SetNull)
+}
+
+model MlModel {
+  id                String    @id @default(uuid())
+  projectId         String
+  datasetId         String
+  name              String
+  taskType          String    // classification, regression, clustering
+  algorithm         String    // logistic_regression, decision_tree, random_forest, linear_regression, kmeans, naive_bayes
+  features          String    @default("[]") // JSON array of string column names
+  targetColumn      String?
+  hyperparameters   String    @default("{}") // JSON object
+  metrics           String    @default("{}") // JSON object (accuracy, f1, precision, recall, confusionMatrix, roc, r2, mse, etc.)
+  featureImportance String    @default("[]") // JSON array
+  modelArtifact     String?   // Serialized model state
+  createdAt         DateTime  @default(now())
+
+  project           Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  dataset           Dataset   @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+}
+
+model ResearchReport {
+  id               String    @id @default(uuid())
+  projectId        String
+  title            String
+  authors          String    @default("ResearchMate Investigator")
+  affiliation      String    @default("Local Research Laboratory")
+  abstract         String?
+  sections         String    @default("[]") // JSON array of sections
+  targetJournal    String    @default("Nature")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model SystemSettings {
+  id                   String    @id @default("system_settings")
+  ollamaEndpoint       String    @default("http://localhost:11434")
+  ollamaModel          String    @default("llama3")
+  journalPreset        String    @default("nature")
+  defaultDpi           Int       @default(300)
+  localPinProtected    Boolean   @default(false)
+  pinHash              String?
+  autoSaveIntervalSec  Int       @default(30)
+  updatedAt            DateTime  @updatedAt
+}
+
+model AuditLog {
+  id         String    @id @default(uuid())
+  projectId  String?
+  action     String
+  entityType String
+  entityId   String?
+  details    String    @default("{}") // JSON string
+  timestamp  DateTime  @default(now())
+
+  project    Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}

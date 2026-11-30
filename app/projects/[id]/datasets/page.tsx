@@ -1,0 +1,376 @@
+'use client';
+
+import React, { useEffect, useState, useRef } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import {
+  Database,
+  Upload,
+  FileSpreadsheet,
+  FileText,
+  CheckCircle2,
+  AlertTriangle,
+  Download,
+  Trash2,
+  Sparkles,
+  ArrowRight,
+  Filter,
+} from 'lucide-react';
+
+export default function ProjectDatasetsPage() {
+  const params = useParams();
+  const projectId = params?.id as string;
+  const [datasets, setDatasets] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchDatasets = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch(`/api/datasets?projectId=${projectId}`);
+      const data = await res.json();
+      setDatasets(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (projectId) fetchDatasets();
+  }, [projectId]);
+
+  const handleFileUpload = async (file: File) => {
+    if (!file) return;
+    setUploading(true);
+    setErrorMessage(null);
+    const formData = new FormData();
+    formData.append('projectId', projectId);
+    formData.append('file', file);
+    formData.append('name', file.name.replace(/\.[^/.]+$/, ''));
+
+    try {
+      const res = await fetch('/api/datasets', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      await fetchDatasets();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'File upload error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileUpload(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!confirm(`Delete dataset "${name}"?`)) return;
+    try {
+      const res = await fetch(`/api/datasets/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete dataset');
+      setDatasets((prev) => prev.filter((d) => d.id !== id));
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Dataset deletion error');
+    }
+  };
+
+  const handleSeed = async (sampleId: string) => {
+    setUploading(true);
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/sample-data`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sampleId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to populate dataset');
+      await fetchDatasets();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Error populating starter dataset');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-[#111111] pb-4">
+        <div>
+          <div className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1">
+            LOCAL DATA ASSETS
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#111111] uppercase tracking-tight">
+            DATASET MANAGER & UPLOADER
+          </h1>
+          <p className="text-xs text-neutral-600 font-mono mt-1">
+            CSVs and Excel workbooks stored exclusively in <code className="bg-white px-1 border border-neutral-300">./data/datasets</code>.
+          </p>
+        </div>
+      </div>
+
+      {/* Error Alert */}
+      {errorMessage && (
+        <div className="bg-[#FFF5F5] border-2 border-red-600 p-4 flex items-start justify-between gap-3 shadow-[3px_3px_0px_#dc2626]">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <div>
+              <div className="text-xs font-mono font-bold text-red-700 uppercase tracking-wider">
+                Upload Encountered An Issue
+              </div>
+              <p className="text-sm font-medium text-red-950 mt-0.5">{errorMessage}</p>
+            </div>
+          </div>
+          <button
+            onClick={() => setErrorMessage(null)}
+            className="text-xs font-mono font-bold text-red-700 hover:text-black uppercase px-2 py-1 border border-red-300 bg-white"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Upload Zone */}
+      <div
+        onDragEnter={handleDrag}
+        onDragOver={handleDrag}
+        onDragLeave={handleDrag}
+        onDrop={handleDrop}
+        onClick={() => fileInputRef.current?.click()}
+        className={`bg-white border-2 border-dashed p-8 text-center cursor-pointer transition-all ${
+          dragActive
+            ? 'border-[#FFE500] bg-[#FFFDE0] scale-[0.99]'
+            : 'border-[#111111] hover:bg-[#F7F7F2]'
+        }`}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv,.tsv,.xlsx,.xls"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.[0]) handleFileUpload(e.target.files[0]);
+          }}
+        />
+
+        <div className="w-12 h-12 mx-auto bg-[#FFE500] border-2 border-black flex items-center justify-center mb-3 shadow-[2px_2px_0px_#111111]">
+          <Upload className={`w-6 h-6 text-[#111111] ${uploading ? 'animate-bounce' : ''}`} />
+        </div>
+
+        <h3 className="text-sm font-extrabold text-[#111111] uppercase tracking-wider">
+          {uploading ? 'PARSING DATASET LOCALLY...' : 'DRAG & DROP CSV OR EXCEL FILE'}
+        </h3>
+        <p className="text-xs text-neutral-600 mt-1">
+          Supports .CSV, .TSV, .XLSX, and .XLS up to 250 MB. Zero network transmission.
+        </p>
+
+        <div className="mt-4 flex items-center justify-center gap-2">
+          <span className="px-3 py-1 bg-[#111111] text-white text-[11px] font-bold border border-black shadow-[2px_2px_0px_#FFE500]">
+            BROWSE HARD DRIVE
+          </span>
+        </div>
+      </div>
+
+      {/* Quick Seed Bar */}
+      <div className="bg-[#F7F7F2] border border-[#111111] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <span className="font-bold text-[#111111] flex items-center gap-1.5">
+          <Sparkles className="w-4 h-4 text-[#FFE500] fill-[#FFE500]" />
+          <span>Need test data? Load pre-formatted scientific datasets:</span>
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => handleSeed('clinical_trial')}
+            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+          >
+            + Clinical Trial
+          </button>
+          <button
+            onClick={() => handleSeed('wisconsin_breast_cancer')}
+            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+          >
+            + Breast Cancer (WDBC)
+          </button>
+          <button
+            onClick={() => handleSeed('gene_expression')}
+            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+          >
+            + Cancer Genomics
+          </button>
+          <button
+            onClick={() => handleSeed('climate_timeseries')}
+            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+          >
+            + Climate Series
+          </button>
+          <button
+            onClick={() => handleSeed('perovskite_solar')}
+            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+          >
+            + Perovskite Solar
+          </button>
+        </div>
+      </div>
+
+      {/* Datasets Table */}
+      <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111]">
+        <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#111111]">
+          <h3 className="font-extrabold text-sm uppercase tracking-wider text-[#111111] flex items-center gap-2">
+            <Database className="w-4 h-4 text-[#111111]" />
+            <span>Available Project Datasets ({datasets.length})</span>
+          </h3>
+        </div>
+
+        {loading ? (
+          <div className="py-12 text-center text-xs font-mono text-neutral-500">
+            Reading dataset schemas from local SQLite...
+          </div>
+        ) : datasets.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b-2 border-[#111111] bg-[#F7F7F2]">
+                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600">
+                    DATASET NAME
+                  </th>
+                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600">
+                    ROWS × COLS
+                  </th>
+                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600">
+                    QUALITY SCORE
+                  </th>
+                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600">
+                    STATUS
+                  </th>
+                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600 text-right">
+                    ACTIONS
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-200 font-mono">
+                {datasets.map((d) => {
+                  let quality: any = {};
+                  try {
+                    quality = JSON.parse(d.dataQualityReport || '{}');
+                  } catch {}
+
+                  const score = quality.qualityScore ?? 95;
+                  const scoreColor =
+                    score >= 80 ? 'text-[#27C98A]' : score >= 60 ? 'text-[#FFE500]' : 'text-red-500';
+
+                  return (
+                    <tr key={d.id} className="hover:bg-[#F7F7F2] transition-colors">
+                      <td className="p-2.5 font-sans font-bold text-neutral-900">
+                        <Link
+                          href={`/projects/${projectId}/datasets/${d.id}`}
+                          className="hover:underline flex items-center gap-1.5"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-neutral-400" />
+                          <span>{d.name}</span>
+                        </Link>
+                        <div className="text-[10px] font-mono text-neutral-400 font-normal">
+                          {d.originalFilename} • {(d.fileSizeBytes / 1024).toFixed(1)} KB
+                        </div>
+                      </td>
+
+                      <td className="p-2.5 text-neutral-700">
+                        {d.rowCount} × {d.columnCount}
+                      </td>
+
+                      <td className="p-2.5">
+                        <span className={`font-bold text-sm ${scoreColor}`}>
+                          {score}/100
+                        </span>
+                        {quality.missingValueRate > 0 && (
+                          <div className="text-[10px] text-neutral-500">
+                            {quality.missingValueRate}% missing
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="p-2.5">
+                        {d.isCleaned ? (
+                          <span className="px-1.5 py-0.5 bg-[#27C98A] text-black font-bold text-[9px] uppercase">
+                            CLEANED V2
+                          </span>
+                        ) : (
+                          <span className="px-1.5 py-0.5 bg-[#F7F7F2] text-neutral-600 border border-neutral-300 font-bold text-[9px] uppercase">
+                            RAW INGEST
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="p-2.5 text-right font-sans">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/projects/${projectId}/datasets/${d.id}`}
+                            className="px-2.5 py-1 bg-white text-xs font-bold border border-black hover:bg-[#FFE500] transition-colors"
+                          >
+                            EXPLORER
+                          </Link>
+                          <Link
+                            href={`/projects/${projectId}/datasets/${d.id}/clean`}
+                            className="px-2.5 py-1 bg-white text-xs font-bold border border-black hover:bg-[#111111] hover:text-white transition-colors"
+                          >
+                            CLEAN
+                          </Link>
+                          <a
+                            href={`/api/datasets/${d.id}/export?format=csv`}
+                            className="p-1 text-neutral-600 hover:text-black border border-neutral-300 bg-white"
+                            title="Export CSV"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </a>
+                          <button
+                            onClick={() => handleDelete(d.id, d.name)}
+                            className="p-1 text-neutral-500 hover:text-red-600 border border-neutral-300 bg-white"
+                            title="Delete dataset"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="py-12 text-center text-xs font-mono text-neutral-500 space-y-2">
+            <div>No datasets found in this project.</div>
+            <p className="text-[11px] text-neutral-400">
+              Drag & drop a CSV file above or click any starter study to populate instantly.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+

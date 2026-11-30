@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@theme {
+  --color-neutral-50: #FAFAFA;
+  --color-neutral-100: #F5F5F5;
+  --color-neutral-200: #E5E5E5;
+  --color-neutral-300: #D4D4D4;
+  --color-neutral-400: #A3A3A3;
+  --color-neutral-500: #737373;
+  --color-neutral-600: #525252;
+  --color-neutral-700: #404040;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #171717;
+  --color-neutral-950: #0A0A0A;
+  --color-red-500: #EF4444;
+  --color-red-600: #DC2626;
+  --color-red-700: #B91C1C;
+}
+
+@layer base {
+  :root {
+    --rm-yellow: #FFE500;
+    --rm-black: #111111;
+    --rm-offwhite: #F7F7F2;
+    --rm-white: #FFFFFF;
+    --rm-green: #27C98A;
+    --rm-grey: #777777;
+    --rm-border: #DCDCD6;
+  }
+
+  body {
+    background-color: #F7F7F2;
+    color: #111111;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Custom Swiss Brutalist & Scientific Utility Styles */
+.bg-rm-yellow { background-color: #FFE500; }
+.bg-rm-black { background-color: #111111; }
+.bg-rm-offwhite { background-color: #F7F7F2; }
+.bg-rm-white { background-color: #FFFFFF; }
+.bg-rm-green { background-color: #27C98A; }
+.bg-rm-grey { background-color: #777777; }
+
+.text-rm-yellow { color: #FFE500; }
+.text-rm-black { color: #111111; }
+.text-rm-green { color: #27C98A; }
+.text-rm-grey { color: #777777; }
+
+.border-rm-black { border-color: #111111; }
+.border-rm-grey { border-color: #DCDCD6; }
+.border-rm-green { border-color: #27C98A; }
+.border-rm-yellow { border-color: #FFE500; }
+
+/* Swiss Brutalist Sharp Card */
+.brutalist-card {
+  background-color: #FFFFFF;
+  border: 1px solid #111111;
+  box-shadow: 2px 2px 0px #111111;
+}
+
+.brutalist-card-interactive {
+  background-color: #FFFFFF;
+  border: 1px solid #111111;
+  box-shadow: 2px 2px 0px #111111;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.brutalist-card-interactive:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #111111;
+}
+
+.brutalist-card-interactive:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+/* Button Brutalist Styles */
+.brutalist-button-primary {
+  background-color: #FFE500;
+  color: #111111;
+  border: 1px solid #111111;
+  box-shadow: 2px 2px 0px #111111;
+  font-weight: 700;
+  transition: all 0.1s ease;
+}
+.brutalist-button-primary:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #111111;
+}
+.brutalist-button-primary:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.brutalist-button-dark {
+  background-color: #111111;
+  color: #FFFFFF;
+  border: 1px solid #111111;
+  box-shadow: 2px 2px 0px #777777;
+  font-weight: 600;
+  transition: all 0.1s ease;
+}
+.brutalist-button-dark:hover {
+  background-color: #222222;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #777777;
+}
+
+.brutalist-button-secondary {
+  background-color: #FFFFFF;
+  color: #111111;
+  border: 1px solid #111111;
+  box-shadow: 2px 2px 0px #111111;
+  font-weight: 500;
+  transition: all 0.1s ease;
+}
+.brutalist-button-secondary:hover {
+  background-color: #F7F7F2;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #111111;
+}
+
+/* Scientific Table Grid */
+.scientific-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.scientific-table th {
+  border-top: 2px solid #111111;
+  border-bottom: 1px solid #111111;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-weight: 700;
+  background-color: #F7F7F2;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.scientific-table td {
+  border-bottom: 1px solid #E5E5DE;
+  padding: 0.5rem 0.75rem;
+}
+
+.scientific-table tr:last-child td {
+  border-bottom: 2px solid #111111;
+}
+
+/* Print Styles for Research Reports */
+@media print {
+  body {
+    background-color: #FFFFFF !important;
+    color: #111111 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+  .compendium-page {
+    page-break-after: always;
+    break-after: page;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 1.5rem 0 !important;
+  }
+  .avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
