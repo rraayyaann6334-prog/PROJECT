@@ -18,66 +18,70 @@ import {
 
 export default function AppNavbar() {
   const pathname = usePathname();
+  const isHomepage = pathname === '/';
   const [aiStatus, setAiStatus] = useState<{
     online: boolean;
+    cloudConfigured: boolean;
     provider: string;
+    model: string;
     endpoint: string;
   }>({
     online: false,
-    provider: 'offline_deterministic_engine',
+    cloudConfigured: false,
+    provider: 'groq',
+    model: 'openai/gpt-oss-120b',
     endpoint: 'http://localhost:11434',
   });
 
   useEffect(() => {
+    if (isHomepage) return;
     fetch('/api/ai/status')
       .then((res) => res.json())
       .then((data) => {
+        const configured = !!(data.active?.configured ?? data.groq?.configured ?? data.openai?.configured);
         setAiStatus({
-          online: data.online,
-          provider: data.provider,
-          endpoint: data.endpoint,
+          online: !!data.ollama?.online,
+          cloudConfigured: configured,
+          provider: data.active?.provider || data.primaryProvider || 'groq',
+          model: data.active?.model || data.groq?.model || data.openai?.model || 'openai/gpt-oss-120b',
+          endpoint: data.ollama?.endpoint || 'http://localhost:11434',
         });
       })
       .catch(() => {});
-  }, []);
+  }, [isHomepage]);
+
+  if (isHomepage) return null;
 
   const navLinks = [
     { href: '/dashboard', label: 'Dashboard', icon: Home },
     { href: '/projects', label: 'Projects', icon: FolderKanban },
+    { href: '/ai', label: 'AI Search', icon: Sparkles },
     { href: '/storage', label: 'Local Storage', icon: HardDrive },
     { href: '/settings', label: 'Settings', icon: Settings },
   ];
 
   return (
-    <header className="sticky top-0 z-50 bg-[#111111] text-white border-b-2 border-[#111111] shadow-sm select-none">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+    <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md text-[#0A0A0A] border-b border-neutral-200 select-none">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 bg-[#FFE500] text-[#111111] font-black flex items-center justify-center text-lg border border-black shadow-[1px_1px_0px_#FFFFFF]">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <div className="w-8 h-8 rounded-lg bg-[#0A0A0A] text-white font-bold flex items-center justify-center text-xs tracking-wider transition-transform group-hover:scale-105">
               RM
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold tracking-tight text-white text-base leading-none">
-                RESEARCH<span className="text-[#FFE500]">MATE</span>
+              <span className="font-bold tracking-tight text-[#0A0A0A] text-sm leading-none">
+                ResearchMate
               </span>
-              <span className="text-[9px] font-mono tracking-widest text-[#27C98A] uppercase">
-                Local Scientific Platform
+              <span className="text-[9px] font-mono tracking-widest text-neutral-400 uppercase mt-0.5">
+                Scientific Platform
               </span>
             </div>
           </Link>
-
-          {/* Offline / Localhost Badge */}
-          <div className="hidden md:flex items-center gap-1.5 ml-4 px-2 py-0.5 bg-[#222222] border border-[#333333] text-[10px] font-mono text-neutral-300">
-            <ShieldCheck className="w-3 h-3 text-[#27C98A]" />
-            <span>LOCAL ONLY</span>
-            <span className="text-neutral-500">•</span>
-            <span className="text-[#FFE500]">localhost:3000</span>
-          </div>
         </div>
 
         {/* Center Nav */}
-        <nav className="flex items-center gap-1">
+        <nav className="flex items-center gap-2 sm:gap-5">
           {navLinks.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -88,44 +92,46 @@ export default function AppNavbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold tracking-wide transition-all ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all ${
                   isActive
-                    ? 'bg-[#FFE500] text-[#111111] border border-black shadow-[1px_1px_0px_#FFFFFF]'
-                    : 'text-neutral-300 hover:text-white hover:bg-[#222222]'
+                    ? 'bg-[#0A0A0A] text-white shadow-xs'
+                    : 'text-neutral-600 hover:text-[#0A0A0A] hover:bg-neutral-100'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
+                <span className="hidden sm:inline">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        {/* Right Status Indicators */}
+        {/* Right Status & Primary CTA */}
         <div className="hidden lg:flex items-center gap-3">
           <div
-            className={`flex items-center gap-1.5 px-2 py-1 text-[11px] font-mono border ${
-              aiStatus.online
-                ? 'bg-[#1b3a2b] text-[#27C98A] border-[#27C98A]'
-                : 'bg-[#26261f] text-[#FFE500] border-[#555540]'
-            }`}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono border bg-neutral-50 text-neutral-600 border-neutral-200"
             title={
-              aiStatus.online
+              aiStatus.cloudConfigured
+                ? `${aiStatus.provider.toUpperCase()} (${aiStatus.model}) configured`
+                : aiStatus.online
                 ? `Ollama connected at ${aiStatus.endpoint}`
-                : 'Local Heuristic Scientific Engine active (Ollama optional)'
+                : 'Local Scientific Engine active'
             }
           >
-            <Cpu className="w-3 h-3" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#0A0A0A]" />
             <span>
-              {aiStatus.online ? 'OLLAMA ACTIVE' : 'OFFLINE AI ENGINE'}
+              {aiStatus.cloudConfigured
+                ? `${aiStatus.provider.toUpperCase()} ACTIVE`
+                : aiStatus.online
+                ? 'OLLAMA ACTIVE'
+                : 'LOCAL ENGINE'}
             </span>
           </div>
 
           <Link
             href="/projects/new"
-            className="px-3 py-1 bg-[#FFE500] text-[#111111] text-xs font-bold border border-black shadow-[2px_2px_0px_#FFFFFF] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-transform"
+            className="px-4 py-2 rounded-full bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 hover:-translate-y-0.5 transition-all shadow-[0_6px_16px_-6px_rgba(0,0,0,0.3)]"
           >
-            + NEW PROJECT
+            + Create Project
           </Link>
         </div>
       </div>

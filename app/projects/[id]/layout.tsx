@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useState, Suspense } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import ProjectSidebar from '@/components/layout/ProjectSidebar';
 
 function ProjectLayoutInner({ children }: { children: React.ReactNode }) {
   const params = useParams();
+  const pathname = usePathname();
   const id = params?.id as string;
+  const isAiWorkspace = pathname?.endsWith('/ai');
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -41,14 +43,14 @@ function ProjectLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)]">
+    <div className="flex min-h-[calc(100vh-4rem)]">
       <ProjectSidebar
         projectId={project.id}
         projectTitle={project.title}
         targetJournal={project.targetJournal}
         fieldOfStudy={project.fieldOfStudy}
       />
-      <div className="flex-1 overflow-x-hidden p-6 md:p-8 bg-[#F7F7F2]">
+      <div className={`flex-1 overflow-x-hidden bg-[#FAFAFA] ${isAiWorkspace ? 'p-0' : 'p-6 md:p-10'}`}>
         {children}
       </div>
     </div>

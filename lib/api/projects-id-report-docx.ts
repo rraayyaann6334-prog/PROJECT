@@ -11,8 +11,24 @@ import {
   TableCell,
   WidthType,
   ShadingType,
-  BorderStyle,
+  ImageRun,
 } from 'docx';
+import {
+  AuthorInput,
+  formatAuthorAffiliations,
+  isGenericPlaceholderAuthorValue,
+} from '@/lib/author-utils';
+
+function dataUrlToBuffer(dataUrl?: string): Buffer | null {
+  if (!dataUrl || typeof dataUrl !== 'string') return null;
+  const idx = dataUrl.indexOf('base64,');
+  if (idx === -1) return null;
+  try {
+    return Buffer.from(dataUrl.slice(idx + 7), 'base64');
+  } catch {
+    return null;
+  }
+}
 
 export async function POST(
   req: NextRequest,
@@ -24,11 +40,13 @@ export async function POST(
 
     const {
       title = 'Scientific Research Manuscript',
-      authors = 'Dr. Alex Mercer, PhD; Computational Research Group',
-      affiliation = 'Institute for Advanced Quantitative Sciences, Local Lab',
+      authors = '',
+      affiliation = '',
+      structuredAuthors = undefined,
+      showAuthorEmail = true,
       correspondingAuthor = {},
-      researchCategory = 'Clinical Medicine & Pharmacology',
-      studyDesign = 'Randomized Controlled Trial (RCT, Double-Blind)',
+      researchCategory = 'Quantitative Scientific Research',
+      studyDesign = 'Empirical Quantitative Study',
       template = 'Nature Portfolio Academic Manuscript',
       citationStyle = 'APA 7th Edition',
       activeSections = {},
@@ -40,7 +58,6 @@ export async function POST(
       objectives = '',
       hypotheses = '',
       materialsMethods = '',
-      studyDesignText = '',
       datasetDescription = '',
       datasetsTable = [],
       sampleCharacteristicsTable = [],
@@ -53,13 +70,14 @@ export async function POST(
       limitations = '',
       conclusion = '',
       references = [],
+      validationSummary = null,
     } = body;
 
     const isEnabled = (secId: string) => {
       if (activeSections && typeof activeSections[secId] === 'boolean') {
         return activeSections[secId];
       }
-      return true; // default true if not specified
+      return true;
     };
 
     const createHeading1 = (text: string) =>
@@ -78,7 +96,7 @@ export async function POST(
 
     const createParagraphs = (content: string) => {
       const paragraphs = (content || 'Not specified.')
-        .split('\n\n')
+        .split('\n')
         .map((p) => p.trim())
         .filter(Boolean);
 
@@ -88,11 +106,11 @@ export async function POST(
             children: [
               new TextRun({
                 text,
-                size: 22, // 11pt
+                size: 21,
                 font: 'Calibri',
               }),
             ],
-            spacing: { after: 140, line: 360 }, // 1.5 line spacing
+            spacing: { after: 120, line: 340 },
           })
       );
     };
@@ -106,8 +124,8 @@ export async function POST(
               shading: { fill: 'F2F2F2', type: ShadingType.CLEAR },
               children: [
                 new Paragraph({
-                  children: [new TextRun({ text: h, bold: true, size: 20, font: 'Calibri' })],
-                  spacing: { before: 80, after: 80 },
+                  children: [new TextRun({ text: h, bold: true, size: 18, font: 'Calibri' })],
+                  spacing: { before: 70, after: 70 },
                 }),
               ],
             })
@@ -122,8 +140,14 @@ export async function POST(
                 new TableCell({
                   children: [
                     new Paragraph({
-                      children: [new TextRun({ text: String(c !== undefined && c !== null ? c : '—'), size: 19, font: 'Calibri' })],
-                      spacing: { before: 60, after: 60 },
+                      children: [
+                        new TextRun({
+                          text: String(c !== undefined && c !== null ? c : '—'),
+                          size: 18,
+                          font: 'Calibri',
+                        }),
+                      ],
+                      spacing: { before: 55, after: 55 },
                     }),
                   ],
                 })
@@ -139,165 +163,201 @@ export async function POST(
 
     const children: (Paragraph | Table)[] = [];
 
-    // ================= 1. TITLE PAGE =================
+    // 1. Title Page (Monochrome Academic Manuscript Title Page)
     if (isEnabled('titlePage')) {
+      const resolvedStructured: AuthorInput[] =
+        Array.isArray(structuredAuthors)
+          ? structuredAuthors
+          : authors && !isGenericPlaceholderAuthorValue(authors)
+          ? [
+              {
+                fullName: authors,
+                department:
+                  affiliation && !isGenericPlaceholderAuthorValue(affiliation)
+                    ? affiliation
+                    : '',
+                email: correspondingAuthor?.email || '',
+                isCorresponding: Boolean(correspondingAuthor?.email || correspondingAuthor?.name),
+              },
+            ]
+          : [];
+
+      const formattedAuthors = formatAuthorAffiliations(resolvedStructured, {
+        showEmail: showAuthorEmail,
+      });
+
       children.push(
         new Paragraph({
           text: title,
           heading: HeadingLevel.TITLE,
           alignment: AlignmentType.CENTER,
           spacing: { before: 200, after: 140 },
-        }),
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          children: [
-            new TextRun({
-              text: authors,
-              bold: true,
-              size: 24, // 12pt
-              font: 'Calibri',
-            }),
-          ],
-          spacing: { after: 80 },
-        }),
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          children: [
-            new TextRun({
-              text: affiliation,
-              italics: true,
-              size: 20, // 10pt
-              color: '555555',
-              font: 'Calibri',
-            }),
-          ],
-          spacing: { after: 200 },
         })
       );
 
-      // Correspondence Box
-      if (correspondingAuthor?.name || correspondingAuthor?.email) {
+      if (formattedAuthors.hasAuthors) {
+        formattedAuthors.authorBlocks.forEach((block, blockIdx) => {
+          const isLastBlock = blockIdx === formattedAuthors.authorBlocks.length - 1;
+          block.lines.forEach((line, lineIdx) => {
+            const isLastLine = lineIdx === block.lines.length - 1;
+            const afterSpacing = isLastLine ? (isLastBlock ? 180 : 120) : 35;
+
+            if (line.key === 'fullName') {
+              const nameRuns: TextRun[] = [
+                new TextRun({ text: block.fullName, bold: true, size: 22, color: '0A0A0A', font: 'Calibri' }),
+              ];
+              if (block.isCorresponding) {
+                nameRuns.push(
+                  new TextRun({
+                    text: ' * (Corresponding Author)',
+                    size: 19,
+                    color: '525252',
+                    font: 'Calibri',
+                  })
+                );
+              }
+              children.push(
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: nameRuns,
+                  spacing: { after: afterSpacing },
+                })
+              );
+            } else {
+              children.push(
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [
+                    new TextRun({
+                      text: line.value,
+                      italics: line.key === 'department',
+                      size: line.key === 'email' ? 18 : 19,
+                      color: line.key === 'email' ? '525252' : '333333',
+                      font: 'Calibri',
+                    }),
+                  ],
+                  spacing: { after: afterSpacing },
+                })
+              );
+            }
+          });
+        });
+      } else {
         children.push(
           new Paragraph({
+            alignment: AlignmentType.CENTER,
             children: [
-              new TextRun({ text: 'Corresponding Author: ', bold: true, size: 19 }),
-              new TextRun({ text: `${correspondingAuthor.name || 'Dr. Alex Mercer, PhD'} (${correspondingAuthor.email || 'mercer@quantsci.edu'}) | `, size: 19 }),
-              new TextRun({ text: `ORCID: ${correspondingAuthor.orcid || '0000-0002-1825-0097'} | `, size: 19 }),
-              new TextRun({ text: `Address: ${correspondingAuthor.address || 'Department of Clinical Pharmacology, Institute for Advanced Quantitative Sciences'}`, size: 19 }),
+              new TextRun({
+                text: 'Author & Department Information: Not configured (exported with missing-author warning).',
+                italics: true,
+                size: 18,
+                color: '666666',
+                font: 'Calibri',
+              }),
             ],
-            spacing: { after: 200 },
+            spacing: { after: 140 },
           })
         );
       }
 
-      // Metadata Banner
       children.push(
         new Paragraph({
           children: [
-            new TextRun({ text: `Research Category: ${researchCategory}  •  Study Design: ${studyDesign}\n`, size: 18, color: '666666' }),
-            new TextRun({ text: `Template: ${template}  •  Citation Style: ${citationStyle}\n`, size: 18, color: '666666' }),
-            new TextRun({ text: `Execution: Deterministic Local Compute on localhost (Project UUID: ${projectId})`, size: 18, italics: true, color: '277950' }),
+            new TextRun({ text: `Category: ${researchCategory} • Design: ${studyDesign}\n`, size: 18, color: '555555' }),
+            new TextRun({ text: `Format: ${template} • Citation Style: ${citationStyle} • Project: ${projectId}`, size: 18, color: '555555' }),
           ],
-          spacing: { after: 300 },
+          spacing: { after: 260 },
         })
       );
     }
 
-    // ================= 2. ABSTRACT =================
+    // 2. Abstract & Keywords
     if (isEnabled('abstract')) {
-      children.push(
-        createHeading1('EXECUTIVE ABSTRACT'),
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: abstract || 'No abstract provided.',
-              size: 22,
-              font: 'Calibri',
-            }),
-          ],
-          spacing: { after: 240, line: 360 },
-        })
-      );
+      children.push(createHeading1('EXECUTIVE ABSTRACT'), ...createParagraphs(abstract));
     }
 
-    // ================= 3. KEYWORDS =================
-    if (isEnabled('keywords') && keywords && keywords.length > 0) {
+    if (isEnabled('keywords') && keywords.length > 0) {
       children.push(
         new Paragraph({
           children: [
-            new TextRun({ text: 'Keywords & MeSH Terms: ', bold: true, size: 20 }),
+            new TextRun({ text: 'Keywords: ', bold: true, size: 20 }),
             new TextRun({ text: keywords.join('; '), italics: true, size: 20 }),
           ],
-          spacing: { after: 240 },
+          spacing: { after: 200 },
         })
       );
     }
 
-    // ================= 4. INTRODUCTION =================
+    // 3. List of Figures, List of Tables & Abbreviations
+    if (isEnabled('tableOfContents')) {
+      children.push(createHeading1('LIST OF FIGURES & ABBREVIATIONS'));
+      if (figures.length > 0) {
+        figures.forEach((f: any, idx: number) => {
+          children.push(
+            new Paragraph({
+              children: [new TextRun({ text: `Figure ${f.figureNumber || idx + 1}. ${f.title}`, size: 19 })],
+              spacing: { after: 60 },
+            })
+          );
+        });
+      }
+      children.push(
+        new Paragraph({
+          children: [
+            new TextRun({ text: 'Abbreviations: ', bold: true, size: 19 }),
+            new TextRun({
+              text: 'AUC (Area Under Curve), CI (Confidence Interval), FPR (False Positive Rate), IQR (Interquartile Range), KDE (Kernel Density Estimate), ML (Machine Learning), OLS (Ordinary Least Squares), PCA (Principal Component Analysis), SD (Standard Deviation), SEM (Standard Error of the Mean), TPR (True Positive Rate).',
+              size: 19,
+            }),
+          ],
+          spacing: { before: 100, after: 200 },
+        })
+      );
+    }
+
+    // Chapter 1: Introduction, Objectives, Hypotheses
     if (isEnabled('introduction')) {
-      children.push(createHeading1('1. INTRODUCTION & BACKGROUND'), ...createParagraphs(introduction));
+      children.push(createHeading1('CHAPTER 1: INTRODUCTION, OBJECTIVES & HYPOTHESES'));
+      children.push(...createParagraphs(introduction));
+      if (researchGap) {
+        children.push(createHeading2('1.2 Research Gap & Problem Statement'), ...createParagraphs(researchGap));
+      }
+      if (objectives) {
+        children.push(createHeading2('1.3 Research Objectives'), ...createParagraphs(objectives));
+      }
+      if (hypotheses) {
+        children.push(createHeading2('1.4 Research Questions & Statistical Hypotheses'), ...createParagraphs(hypotheses));
+      }
     }
 
-    // ================= 5. LITERATURE REVIEW =================
+    // Chapter 2: Literature Review
     if (isEnabled('literatureReview')) {
-      children.push(createHeading1('2. LITERATURE REVIEW & PRIOR ART'), ...createParagraphs(literatureReview));
+      children.push(createHeading1('CHAPTER 2: LITERATURE REVIEW & PRIOR WORK'), ...createParagraphs(literatureReview));
     }
 
-    // ================= 6. RESEARCH GAP =================
-    if (isEnabled('researchGap')) {
-      children.push(createHeading1('3. RESEARCH GAP & PROBLEM STATEMENT'), ...createParagraphs(researchGap));
-    }
-
-    // ================= 7. OBJECTIVES =================
-    if (isEnabled('objectives')) {
-      children.push(createHeading1('4. RESEARCH OBJECTIVES'), ...createParagraphs(objectives));
-    }
-
-    // ================= 8. HYPOTHESES =================
-    if (isEnabled('hypotheses')) {
-      children.push(createHeading1('5. RESEARCH QUESTIONS & HYPOTHESES (H₀, H₁)'), ...createParagraphs(hypotheses));
-    }
-
-    // ================= 9. MATERIALS & METHODS =================
+    // Chapter 3: Materials & Methods
     if (isEnabled('materialsMethods')) {
-      children.push(createHeading1('6. MATERIALS & EXPERIMENTAL METHODS'), ...createParagraphs(materialsMethods));
-    }
-
-    // ================= 10. STUDY DESIGN =================
-    if (isEnabled('studyDesign')) {
-      children.push(createHeading1('7. STUDY DESIGN & ETHICAL COMPLIANCE'), ...createParagraphs(studyDesignText));
-    }
-
-    // ================= 11. DATASET DESCRIPTION =================
-    if (isEnabled('datasetDescription')) {
-      children.push(createHeading1('8. DATASET DESCRIPTION & PROVENANCE'), ...createParagraphs(datasetDescription));
-      if (datasetsTable && datasetsTable.length > 0) {
+      children.push(createHeading1('CHAPTER 3: MATERIALS & METHODS'), ...createParagraphs(materialsMethods));
+      if (datasetDescription) children.push(...createParagraphs(datasetDescription));
+      if (datasetsTable.length > 0) {
         children.push(
-          new Paragraph({
-            text: 'Table 0. Dataset Ingestion, Completeness & Quality Audit',
-            heading: HeadingLevel.HEADING_3,
-            spacing: { before: 140, after: 80 },
-          }),
+          createHeading2('Table 3.1: Active Dataset Provenance & Integrity'),
           createTable(
-            ['Dataset Name', 'Rows (N)', 'Columns (p)', 'Missing Rate', 'Outliers', 'Quality Score'],
-            datasetsTable.map((d: any) => [d.name, d.rows, d.cols, d.missing, d.outliers, d.score])
+            ['Dataset Name', 'Rows (N)', 'Cols (p)', 'Missing Rate', 'Duplicates', 'Outliers', 'Quality Score'],
+            datasetsTable.map((d: any) => [d.name, d.rows, d.cols, d.missing, d.duplicates ?? 0, d.outliers, d.score])
           ),
-          new Paragraph({ text: '', spacing: { after: 200 } })
+          new Paragraph({ text: '', spacing: { after: 160 } })
         );
       }
     }
 
-    // ================= 12. PARTICIPANT CHARACTERISTICS (TABLE 1) =================
-    if (isEnabled('sampleCharacteristics') && sampleCharacteristicsTable && sampleCharacteristicsTable.length > 0) {
+    // Chapter 4: Exploratory Data Analysis (Table 1 & Table 2)
+    if (isEnabled('sampleCharacteristics') && sampleCharacteristicsTable.length > 0) {
       children.push(
-        createHeading1('9. PARTICIPANT OR SAMPLE CHARACTERISTICS'),
-        new Paragraph({
-          text: 'Table 1. Baseline Demographic and Clinical Characteristics of Study Cohorts',
-          heading: HeadingLevel.HEADING_3,
-          spacing: { before: 100, after: 80 },
-        }),
+        createHeading1('CHAPTER 4: EXPLORATORY DATA ANALYSIS'),
+        createHeading2('Table 4.1: Baseline Descriptive Characteristics'),
         createTable(
-          ['Variable', 'Type', 'Summary Metric', 'Dispersion / IQR', 'Range / Top Modalities', 'Missing n (%)'],
+          ['Variable', 'Type', 'Central Tendency', 'Dispersion', 'Range / Classes', 'Missing'],
           sampleCharacteristicsTable.map((row: any) => [
             row.variable,
             row.type,
@@ -307,245 +367,208 @@ export async function POST(
             row.missing,
           ])
         ),
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: 'Note: Numerical values are presented as Mean ± SD or Median [IQR]. Categorical distributions are presented as n (%). Missingness calculated against total ingested records.',
-              size: 18,
-              italics: true,
-              color: '555555',
-            }),
-          ],
-          spacing: { before: 60, after: 240 },
-        })
+        new Paragraph({ text: '', spacing: { after: 180 } })
       );
     }
 
-    // ================= 13. VARIABLE DICTIONARY (TABLE 2) =================
-    if (isEnabled('variableDictionary') && variableDictionaryTable && variableDictionaryTable.length > 0) {
+    if (isEnabled('variableDictionary') && variableDictionaryTable.length > 0) {
       children.push(
-        createHeading1('10. VARIABLE DICTIONARY'),
-        new Paragraph({
-          text: 'Table 2. Formal Research Variable Specification and Operational Definitions',
-          heading: HeadingLevel.HEADING_3,
-          spacing: { before: 100, after: 80 },
-        }),
+        createHeading2('Table 4.2: Complete Variable Dictionary'),
         createTable(
-          ['Variable Name', 'Type', 'Operational Role', 'Missing', 'Cardinality', 'Domain / Range', 'Description'],
+          ['Variable Name', 'Type', 'Role', 'Missing', 'Domain / Range', 'Description'],
           variableDictionaryTable.map((row: any) => [
             row.name,
             row.type,
             row.role,
             row.missingRate,
-            row.cardinality,
             row.domainOrRange,
             row.description,
           ])
         ),
-        new Paragraph({ text: '', spacing: { after: 240 } })
+        new Paragraph({ text: '', spacing: { after: 180 } })
       );
     }
 
-    // ================= 14. STATISTICAL ANALYSIS =================
+    // Chapter 5: Statistical Analysis
     if (isEnabled('statisticalAnalysis')) {
-      children.push(createHeading1('11. STATISTICAL ANALYSIS & HYPOTHESIS TESTING'));
-      if (statisticalAnalysis && statisticalAnalysis.length > 0) {
-        statisticalAnalysis.forEach((analysis: any, idx: number) => {
-          children.push(
-            createHeading2(`Analysis 11.${idx + 1}: ${analysis.title}`),
-            new Paragraph({
-              children: [
-                new TextRun({ text: `Test Type: ${analysis.type.replace(/_/g, ' ').toUpperCase()}`, bold: true, size: 20 }),
-              ],
-              spacing: { after: 80 },
-            })
-          );
-
-          if (analysis.apaString) {
-            children.push(
-              new Paragraph({
-                children: [
-                  new TextRun({ text: `APA Statement: "${analysis.apaString}"`, italics: true, bold: true, size: 20 }),
-                ],
-                spacing: { after: 100 },
-              })
-            );
+      children.push(createHeading1('CHAPTER 5: EMPIRICAL STATISTICAL ANALYSIS'));
+      if (statisticalAnalysis.length > 0) {
+        statisticalAnalysis.forEach((a: any, idx: number) => {
+          children.push(createHeading2(`Analysis 5.${idx + 1}: ${a.title}`));
+          if (a.apaString) {
+            children.push(...createParagraphs(`Result: "${a.apaString}"`));
           }
-
-          if (analysis.interpretation) {
-            children.push(
-              new Paragraph({
-                children: [
-                  new TextRun({ text: 'Interpretation: ', bold: true, size: 20 }),
-                  new TextRun({ text: analysis.interpretation, size: 20 }),
-                ],
-                spacing: { after: 120 },
-              })
-            );
+          if (a.interpretation) {
+            children.push(...createParagraphs(`Interpretation: ${a.interpretation}`));
           }
-
-          if (analysis.statsGrid && analysis.statsGrid.length > 0) {
+          if (a.statsGrid?.length > 0) {
             children.push(
               createTable(
-                ['Parameter', 'Computed Value'],
-                analysis.statsGrid.map((g: any) => [g.label, g.value])
+                ['Statistical Metric', 'Value'],
+                a.statsGrid.map((g: any) => [g.label, g.value])
               ),
-              new Paragraph({ text: '', spacing: { after: 160 } })
+              new Paragraph({ text: '', spacing: { after: 140 } })
             );
           }
         });
       } else {
-        children.push(...createParagraphs('No statistical analyses selected for this report.'));
+        children.push(...createParagraphs('No statistical hypothesis tests attached to active dataset.'));
       }
     }
 
-    // ================= 15. RESULTS & FIGURES =================
-    if (isEnabled('figures')) {
-      children.push(createHeading1('12. SCIENTIFIC VISUALIZATION & FIGURE GALLERY'), ...createParagraphs(results));
-      if (figures && figures.length > 0) {
-        figures.forEach((fig: any, idx: number) => {
-          children.push(
-            createHeading2(`Figure ${idx + 1}. ${fig.title}`),
-            new Paragraph({
-              children: [
-                new TextRun({ text: `Topology: ${fig.chartType.replace(/_/g, ' ').toUpperCase()}  •  Journal Preset: ${fig.preset.toUpperCase()}\n`, italics: true, size: 19 }),
-                new TextRun({ text: `Caption: ${fig.caption || 'Rendered via ResearchMate vector engine.'}`, size: 20 }),
-              ],
-              spacing: { after: 180 },
-            })
-          );
-        });
-      }
-    }
-
-    // ================= 16. MACHINE LEARNING DIAGNOSTICS =================
+    // Chapter 6: Machine Learning Analysis & Diagnostics
     if (isEnabled('mlDiagnostics')) {
-      children.push(createHeading1('13. MACHINE LEARNING GENERALIZATION & DIAGNOSTICS'));
-      if (mlModels && mlModels.length > 0) {
+      children.push(createHeading1('CHAPTER 6: MACHINE LEARNING ANALYSIS & HOLDOUT EVALUATION'));
+      if (mlModels.length > 0) {
         mlModels.forEach((m: any, idx: number) => {
           children.push(
-            createHeading2(`Model 13.${idx + 1}: ${m.name}`),
-            new Paragraph({
-              children: [
-                new TextRun({ text: `Algorithm: ${m.algorithm.toUpperCase()}  •  Task: ${m.taskType.toUpperCase()}  •  Target: ${m.target || 'Outcome'}\n`, bold: true, size: 20 }),
-              ],
-              spacing: { after: 80 },
-            })
+            createHeading2(`Model 6.${idx + 1}: ${m.name}`),
+            ...createParagraphs(
+              `Algorithm: ${m.algorithm?.toUpperCase()} | Task: ${m.taskType?.toUpperCase()} | Target Variable: ${m.target} | Holdout N = ${m.metrics?.confusionMatrix?.total ?? '—'}`
+            )
           );
 
-          const metricPairs: [string, any][] = Object.entries(m.metrics || {}).filter(([k]) => k !== 'confusionMatrix' && k !== 'rocCurve');
+          const metricPairs: [string, any][] = Object.entries(m.metrics || {}).filter(
+            ([k]) => k !== 'confusionMatrix' && k !== 'rocCurve' && k !== 'testPredictions' && k !== 'crossValidation'
+          );
           if (metricPairs.length > 0) {
             children.push(
               createTable(
-                ['Metric', 'Holdout Test Value'],
+                ['Evaluation Metric', 'Holdout Test Score'],
                 metricPairs.map(([k, v]) => [
                   k.toUpperCase(),
-                  typeof v === 'number' ? (v > 1 ? v.toFixed(3) : (v * 100).toFixed(1) + '%') : String(v),
+                  typeof v === 'number' ? (k === 'accuracy' || k === 'balancedAccuracy' ? `${(v * 100).toFixed(1)}%` : v.toFixed(3)) : String(v),
                 ])
               ),
               new Paragraph({ text: '', spacing: { after: 120 } })
             );
           }
 
-          if (m.topFeatures && m.topFeatures.length > 0) {
+          if (m.metrics?.confusionMatrix?.matrix) {
+            const labels: string[] = m.metrics.confusionMatrix.labels || ['Neg', 'Pos'];
+            const mat: number[][] = m.metrics.confusionMatrix.matrix;
+            const total = m.metrics.confusionMatrix.total || 1;
             children.push(
-              new Paragraph({ text: 'Top Feature Importance Weights:', heading: HeadingLevel.HEADING_3 }),
               createTable(
-                ['Feature Name', 'Relative Importance'],
+                ['Actual \\ Predicted', ...labels.map((l: string) => `Pred: ${l}`), 'Total'],
+                labels.map((lbl: string, rIdx: number) => {
+                  const rowSum = mat[rIdx].reduce((a, b) => a + b, 0) || 1;
+                  return [
+                    `Actual: ${lbl}`,
+                    ...mat[rIdx].map((c: number) => `${c} (${Math.round((c / rowSum) * 100)}% row, ${Math.round((c / total) * 100)}% tot)`),
+                    rowSum,
+                  ];
+                })
+              ),
+              new Paragraph({ text: '', spacing: { after: 120 } })
+            );
+          }
+
+          if (m.topFeatures?.length > 0) {
+            children.push(
+              createTable(
+                ['Top Predictor Feature', 'Relative Weight'],
                 m.topFeatures.map((f: any) => [f.feature, f.importance])
               ),
-              new Paragraph({ text: '', spacing: { after: 180 } })
+              new Paragraph({ text: '', spacing: { after: 160 } })
             );
           }
         });
       } else {
-        children.push(...createParagraphs('No machine learning models selected.'));
+        children.push(...createParagraphs('No ML models selected for the active dataset.'));
       }
     }
 
-    // ================= 17. DISCUSSION =================
-    if (isEnabled('discussion')) {
-      children.push(createHeading1('14. DISCUSSION & THEORETICAL IMPLICATIONS'), ...createParagraphs(discussion));
-    }
+    // Chapter 7: Complete Results & Exact Embedded Scientific Figures
+    if (isEnabled('figures')) {
+      children.push(createHeading1('CHAPTER 7: RESULTS & EMBEDDED SCIENTIFIC FIGURES'));
+      if (results) children.push(...createParagraphs(results));
+      if (figures.length > 0) {
+        figures.forEach((fig: any, idx: number) => {
+          const figNum = fig.figureNumber || idx + 1;
+          children.push(createHeading2(`Figure ${figNum}. ${fig.title}`));
 
-    // ================= 18. LIMITATIONS =================
-    if (isEnabled('limitations')) {
-      children.push(createHeading1('15. LIMITATIONS & METHODOLOGICAL CONSTRAINTS'), ...createParagraphs(limitations));
-    }
+          const imgBuf = dataUrlToBuffer(fig.pngDataUrl);
+          if (imgBuf) {
+            const wPx = 540;
+            const hPx = Math.round(wPx * ((fig.height || 420) / (fig.width || 620)));
+            children.push(
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [
+                  new ImageRun({
+                    type: 'png',
+                    data: imgBuf,
+                    transformation: { width: wPx, height: hPx },
+                  }),
+                ],
+                spacing: { before: 80, after: 80 },
+              })
+            );
+          }
 
-    // ================= 19. CONCLUSION =================
-    if (isEnabled('conclusion')) {
-      children.push(createHeading1('16. CONCLUSION & TRANSLATIONAL OUTLOOK'), ...createParagraphs(conclusion));
-    }
-
-    // ================= 20. REFERENCES =================
-    if (isEnabled('references')) {
-      children.push(createHeading1('REFERENCES'));
-      if (references && references.length > 0) {
-        references.forEach((refStr: string) => {
           children.push(
             new Paragraph({
               children: [
-                new TextRun({
-                  text: refStr,
-                  size: 20,
-                  font: 'Calibri',
-                }),
+                new TextRun({ text: `Figure ${figNum}. `, bold: true, size: 19 }),
+                new TextRun({ text: fig.caption || fig.title, italics: true, size: 19 }),
               ],
-              spacing: { after: 100, line: 300 },
+              spacing: { after: 200 },
             })
           );
         });
       } else {
-        children.push(...createParagraphs('No references listed.'));
+        children.push(...createParagraphs('No validated saved Figure Studio figures included.'));
       }
     }
 
-    // ================= 21. APPENDICES =================
+    // Chapter 8 & 9: Discussion, Limitations, Conclusion
+    if (isEnabled('discussion')) {
+      children.push(
+        createHeading1('CHAPTER 8: DISCUSSION & LIMITATIONS'),
+        ...createParagraphs(discussion),
+        ...(limitations ? [createHeading2('8.2 Methodological Limitations'), ...createParagraphs(limitations)] : [])
+      );
+    }
+
+    if (isEnabled('conclusion')) {
+      children.push(createHeading1('CHAPTER 9: CONCLUSION & FUTURE DIRECTIONS'), ...createParagraphs(conclusion));
+    }
+
+    // References & Appendices
+    if (isEnabled('references')) {
+      children.push(createHeading1('REFERENCES'));
+      if (references.length > 0) {
+        references.forEach((refStr: string) => {
+          children.push(
+            new Paragraph({
+              children: [new TextRun({ text: refStr, size: 19, font: 'Calibri' })],
+              spacing: { after: 90, line: 300 },
+            })
+          );
+        });
+      } else {
+        children.push(...createParagraphs('No references supplied.'));
+      }
+    }
+
     if (isEnabled('appendices')) {
       children.push(
-        createHeading1('APPENDICES (COMPUTATIONAL SYSTEM & REPRODUCIBILITY)'),
+        createHeading1('APPENDICES & REPRODUCIBILITY STATEMENT'),
         createTable(
-          ['Parameter', 'Specification'],
+          ['Parameter', 'Verified Specification'],
           [
-            ['Execution Environment', 'Local Node.js Runtime'],
-            ['Embedded Database', 'SQLite with WAL journaling'],
-            ['Arithmetic Precision', 'IEEE-754 64-bit Floating Point'],
+            ['Figure Renderer Version', 'ResearchMate Shared Figure Engine v2.0.0'],
             ['Deterministic Seed', '42'],
-            ['Storage Root', './data/datasets and ./data/figures'],
+            ['Included Validated Figures', String(figures.length)],
+            ['Validation Status', validationSummary?.overallReadyForExport ? 'Passed Consistency Audit' : 'Contains Warnings'],
           ]
-        ),
-        new Paragraph({ text: '', spacing: { after: 200 } })
-      );
-    }
-
-    // ================= 22. REPRODUCIBILITY STATEMENT =================
-    if (isEnabled('reproducibility')) {
-      children.push(
-        createHeading1('REPRODUCIBILITY STATEMENT'),
-        ...createParagraphs(
-          'All dataset transformations, statistical hypothesis computations, publication figures, and machine-learning models in this report were generated natively on localhost using ResearchMate. Zero research data was transmitted across public networks or external APIs.'
-        )
-      );
-    }
-
-    // ================= 23. ETHICS & DECLARATIONS =================
-    if (isEnabled('ethics')) {
-      children.push(
-        createHeading1('ETHICS & ADMINISTRATIVE DECLARATIONS'),
-        ...createParagraphs(
-          'Competing Interests: The authors declare that no financial or commercial conflicts of interest exist.\n\nData Availability: All analyzed datasets and model artifacts are stored within the embedded SQLite database on local storage.'
         )
       );
     }
 
     const doc = new Document({
-      sections: [
-        {
-          properties: {},
-          children,
-        },
-      ],
+      sections: [{ properties: {}, children }],
     });
 
     const buffer = await Packer.toBuffer(doc);
@@ -554,7 +577,7 @@ export async function POST(
       status: 200,
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'Content-Disposition': `attachment; filename="${title.replace(/[^a-zA-Z0-9_-]/g, '_')}_Manuscript.docx"`,
+        'Content-Disposition': `attachment; filename="${title.replace(/[^a-zA-Z0-9_-]/g, '_')}_Publication_Manuscript.docx"`,
       },
     });
   } catch (error: any) {

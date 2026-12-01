@@ -328,11 +328,23 @@ export function validateFigureSupport(
 
     case 'roc_curve':
     case 'confusion_matrix': {
-      // These represent model evaluation figures
       return {
         supported: true,
-        reason: 'Driven by holdout classification evaluation partition.',
+        reason:
+          chartType === 'confusion_matrix'
+            ? 'Requires a trained classification ML model on the active dataset (or paired Actual/Predicted label columns).'
+            : 'Requires a trained binary classification ML model with holdout prediction probabilities.',
       };
+    }
+
+    case 'forest_plot': {
+      if (groupingCols.length === 0 || numericalCols.length === 0) {
+        return {
+          supported: false,
+          reason: 'Meta-analysis forest plot requires subgroup/study categories and continuous effect metrics.',
+        };
+      }
+      return { supported: true };
     }
 
     default:

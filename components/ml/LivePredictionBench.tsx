@@ -63,30 +63,30 @@ export default function LivePredictionBench({
   };
 
   return (
-    <div className="bg-white border border-[#111111] p-4 shadow-[2px_2px_0px_#111111]">
-      <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#111111]">
+    <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.08)]">
+      <div className="flex items-center justify-between pb-3 mb-4 border-b border-neutral-200">
         <div>
-          <h3 className="font-extrabold text-sm text-[#111111] uppercase tracking-wider flex items-center gap-2">
-            <Play className="w-4 h-4 text-[#27C98A]" />
+          <h3 className="font-bold text-sm text-[#0A0A0A] uppercase tracking-wider flex items-center gap-2">
+            <Play className="w-4 h-4 text-[#0A0A0A]" />
             <span>Interactive Live Inference Bench</span>
           </h3>
-          <p className="text-[11px] text-neutral-600 font-mono mt-0.5">
+          <p className="text-[11px] text-neutral-500 font-mono mt-0.5">
             Model: {modelName} ({algorithm.toUpperCase()})
           </p>
         </div>
         <button
           onClick={handleRunPredict}
           disabled={loading}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FFE500] text-[#111111] font-bold text-xs border border-black shadow-[2px_2px_0px_#111111] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all disabled:opacity-50"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A0A0A] text-white font-semibold text-xs hover:bg-neutral-800 hover:-translate-y-0.5 transition-all disabled:opacity-50"
         >
-          {loading ? 'Evaluating...' : 'RUN PREDICTION'}
+          {loading ? 'Evaluating...' : 'Run Prediction'}
         </button>
       </div>
 
       {error && (
-        <div className="mb-3 px-3 py-2 bg-[#FFF5F5] border border-red-500 text-xs font-mono font-bold text-red-700 flex items-center justify-between">
+        <div className="mb-3 px-3 py-2 rounded-xl bg-neutral-100 border border-[#0A0A0A] text-xs font-mono font-semibold text-[#0A0A0A] flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-[10px] text-red-500 hover:text-black">
+          <button onClick={() => setError(null)} className="text-[10px] text-neutral-600 hover:text-[#0A0A0A]">
             DISMISS
           </button>
         </div>
@@ -95,8 +95,8 @@ export default function LivePredictionBench({
       {/* Feature input grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-4">
         {features.map((feat) => (
-          <div key={feat} className="p-2 bg-[#F7F7F2] border border-neutral-300">
-            <label className="block text-[10px] font-mono font-bold text-[#111111] uppercase truncate mb-1">
+          <div key={feat} className="p-2.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <label className="block text-[10px] font-mono font-semibold text-neutral-600 uppercase truncate mb-1">
               {feat}
             </label>
             <input
@@ -104,7 +104,7 @@ export default function LivePredictionBench({
               step="any"
               value={inputs[feat] ?? ''}
               onChange={(e) => handleInputChange(feat, e.target.value)}
-              className="w-full px-2 py-1 bg-white border border-[#111111] text-xs font-mono font-bold text-[#111111] focus:outline-none focus:ring-1 focus:ring-black"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-xs font-mono font-semibold text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]"
             />
           </div>
         ))}
@@ -112,15 +112,15 @@ export default function LivePredictionBench({
 
       {/* Prediction Output */}
       {result && (
-        <div className="p-3 bg-[#111111] text-white border border-black shadow-[2px_2px_0px_#FFE500] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+        <div className="p-4 rounded-xl bg-[#0A0A0A] text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            <div className="text-[10px] font-mono tracking-widest text-[#FFE500] uppercase">
+            <div className="text-[10px] font-mono tracking-widest text-neutral-400 uppercase">
               PREDICTED OUTCOME ({taskType.toUpperCase()})
             </div>
-            <div className="text-xl font-black text-white mt-0.5 flex items-center gap-2">
+            <div className="text-xl font-bold text-white mt-0.5 flex items-center gap-2.5">
               <span>{String(result.prediction)}</span>
               {result.confidence !== undefined && (
-                <span className="text-xs px-2 py-0.5 bg-[#27C98A] text-black font-mono font-bold">
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white text-[#0A0A0A] font-mono font-bold">
                   {(result.confidence * 100).toFixed(1)}% CONFIDENCE
                 </span>
               )}
@@ -132,8 +132,8 @@ export default function LivePredictionBench({
             )}
           </div>
           <div className="text-right shrink-0">
-            <span className="text-[10px] font-mono text-[#27C98A] flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <span className="text-[10px] font-mono text-neutral-300 flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-white" />
               <span>Verified Local Inference</span>
             </span>
           </div>

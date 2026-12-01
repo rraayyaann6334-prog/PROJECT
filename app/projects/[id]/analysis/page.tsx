@@ -167,26 +167,26 @@ export default function StatisticalAnalysisPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-8">
       {/* Top Header */}
-      <div className="border-b-2 border-[#111111] pb-4">
-        <div className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1">
+      <div className="border-b border-neutral-200 pb-5">
+        <div className="text-[11px] font-mono font-medium text-neutral-500 uppercase tracking-widest mb-1.5">
           HYPOTHESIS TESTING SUITE
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-[#111111] uppercase tracking-tight">
-          STATISTICAL ANALYSIS WORKSPACE
+        <h1 className="text-3xl font-extrabold text-[#0A0A0A] tracking-tight">
+          Statistical Analysis Workspace
         </h1>
-        <p className="text-xs text-neutral-600 font-mono mt-1">
+        <p className="text-xs text-neutral-500 font-mono mt-1">
           Automated recommendations, Welch’s t-tests, ANOVA, Mann-Whitney U, OLS regression, and APA statements.
         </p>
       </div>
 
       {analysisError && (
-        <div className="bg-[#FFF5F5] border-2 border-red-600 p-4 flex items-center justify-between text-xs font-mono font-bold text-red-700 shadow-[2px_2px_0px_#dc2626]">
+        <div className="bg-neutral-100 border border-[#0A0A0A] rounded-xl p-4 flex items-center justify-between text-xs font-mono font-semibold text-[#0A0A0A]">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#0A0A0A] shrink-0" />
             <span>{analysisError}</span>
           </div>
-          <button onClick={() => setAnalysisError(null)} className="px-2 py-0.5 bg-white border border-red-300 hover:text-black">
-            DISMISS
+          <button onClick={() => setAnalysisError(null)} className="px-3 py-1 rounded-full bg-white border border-neutral-300 hover:border-[#0A0A0A]">
+            Dismiss
           </button>
         </div>
       )}
@@ -194,20 +194,20 @@ export default function StatisticalAnalysisPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Test Configuration Form */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
-            <div className="text-xs font-mono font-bold text-[#111111] uppercase tracking-wider pb-2 border-b border-neutral-200">
+          <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.08)] space-y-4">
+            <div className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider pb-3 border-b border-neutral-200">
               CONFIGURE STATISTICAL TEST
             </div>
 
             {/* Select Dataset */}
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 TARGET DATASET:
               </label>
               <select
                 value={selectedDatasetId}
                 onChange={(e) => handleDatasetChange(e.target.value)}
-                className="w-full px-3 py-1.5 bg-[#F7F7F2] border border-[#111111] text-xs font-bold focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-semibold focus:outline-none focus:border-[#0A0A0A]"
               >
                 {datasets.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -219,13 +219,13 @@ export default function StatisticalAnalysisPage() {
 
             {/* Variable 1 */}
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 PRIMARY VARIABLE / DEPENDENT METRIC:
               </label>
               <select
                 value={var1}
                 onChange={(e) => setVar1(e.target.value)}
-                className="w-full px-3 py-1.5 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
                 {columns.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -237,7 +237,7 @@ export default function StatisticalAnalysisPage() {
 
             {/* Variable 2 / Group Column */}
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 SECONDARY VARIABLE / FACTOR / COHORT:
               </label>
               <select
@@ -246,7 +246,7 @@ export default function StatisticalAnalysisPage() {
                   setVar2(e.target.value);
                   setGroupCol(e.target.value);
                 }}
-                className="w-full px-3 py-1.5 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
                 <option value="">-- None (Single Variable) --</option>
                 {columns.map((c) => (
@@ -259,16 +259,16 @@ export default function StatisticalAnalysisPage() {
 
             {/* Statistical Test Selector */}
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 STATISTICAL TEST:
               </label>
               <select
                 value={testType}
                 onChange={(e) => setTestType(e.target.value)}
-                className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-bold focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-semibold focus:outline-none focus:border-[#0A0A0A]"
               >
                 <optgroup label="Parametric Hypothesis Tests">
-                  <option value="ttest_ind">Independent Samples t-test (Welch’s & Student's)</option>
+                  <option value="ttest_ind">Independent Samples t-test (Welch’s & Student&apos;s)</option>
                   <option value="ttest_paired">Paired Samples t-test (Repeated Measures)</option>
                   <option value="anova_oneway">One-Way ANOVA (with Post-Hoc Comparisons)</option>
                   <option value="anova_rm">Repeated-Measures ANOVA (Within-Subjects)</option>
@@ -280,29 +280,29 @@ export default function StatisticalAnalysisPage() {
                 </optgroup>
                 <optgroup label="Categorical & Contingency Tests">
                   <option value="chi_square">Chi-Square Test of Independence (with Yates Correction)</option>
-                  <option value="fisher_exact">Fisher's Exact Test (Hypergeometric 2x2)</option>
+                  <option value="fisher_exact">Fisher&apos;s Exact Test (Hypergeometric 2x2)</option>
                 </optgroup>
                 <optgroup label="Correlation & Statistical Modeling">
-                  <option value="pearson_corr">Pearson Linear Correlation (r & 95% CI)</option>
+                  <option value="pearson_corr">Pearson Linear Correlation (r &amp; 95% CI)</option>
                   <option value="spearman_corr">Spearman Rank Correlation (ρ Non-Parametric)</option>
                   <option value="linear_regression">Ordinary Least Squares (OLS) Linear Regression</option>
                   <option value="logistic_regression">Binary Logistic Regression (Odds Ratios, Wald z)</option>
                 </optgroup>
                 <optgroup label="Exploratory Profiling">
-                  <option value="descriptive">Descriptive Statistics & Analytical 95% CIs</option>
+                  <option value="descriptive">Descriptive Statistics &amp; Analytical 95% CIs</option>
                 </optgroup>
               </select>
             </div>
 
             {/* Multiple Comparison Correction */}
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 MULTIPLE-COMPARISON ADJUSTMENT:
               </label>
               <select
                 value={correction}
                 onChange={(e) => setCorrection(e.target.value)}
-                className="w-full px-3 py-1.5 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
                 <option value="none">None (Standard Unadjusted p-values)</option>
                 <option value="bonferroni">Bonferroni (Strict FWER Control)</option>
@@ -313,7 +313,7 @@ export default function StatisticalAnalysisPage() {
 
             {/* Alpha Level */}
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 SIGNIFICANCE LEVEL (α):
               </label>
               <div className="flex gap-2 font-mono text-xs">
@@ -322,10 +322,10 @@ export default function StatisticalAnalysisPage() {
                     key={val}
                     type="button"
                     onClick={() => setAlpha(val)}
-                    className={`flex-1 py-1 border ${
+                    className={`flex-1 py-1.5 rounded-full border transition-colors ${
                       alpha === val
-                        ? 'bg-[#111111] text-white font-bold border-black'
-                        : 'bg-white text-neutral-700 border-neutral-300'
+                        ? 'bg-[#0A0A0A] text-white font-semibold border-[#0A0A0A]'
+                        : 'bg-white text-neutral-700 border-neutral-300 hover:border-[#0A0A0A]'
                     }`}
                   >
                     α = {val}
@@ -336,7 +336,7 @@ export default function StatisticalAnalysisPage() {
 
             {/* Title */}
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 CUSTOM TITLE:
               </label>
               <input
@@ -344,39 +344,39 @@ export default function StatisticalAnalysisPage() {
                 value={analysisTitle}
                 onChange={(e) => setAnalysisTitle(e.target.value)}
                 placeholder="e.g. Primary Endpoint: Drug 100mg vs Control"
-                className="w-full px-3 py-1.5 bg-[#F7F7F2] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-black"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               />
             </div>
 
             <button
               onClick={handleRunTest}
               disabled={running}
-              className="w-full py-2.5 bg-[#FFE500] text-black font-extrabold text-xs border border-black shadow-[2px_2px_0px_#111111] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-full bg-[#0A0A0A] text-white font-semibold text-xs hover:bg-neutral-800 hover:-translate-y-0.5 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
             >
-              <Calculator className="w-4 h-4 text-black" />
-              <span>{running ? 'CALCULATING INFERENCES...' : 'COMPUTE TEST STATISTIC'}</span>
+              <Calculator className="w-4 h-4 text-white" />
+              <span>{running ? 'Calculating Inferences...' : 'Compute Test Statistic'}</span>
             </button>
           </div>
 
           {/* Automated Recommendation Card */}
           {recommendation && (
-            <div className="bg-[#FFFDE0] border-2 border-black p-4 shadow-[3px_3px_0px_#111111] space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#111111] uppercase">
-                <Sparkles className="w-4 h-4 text-[#111111] fill-[#FFE500]" />
-                <span>RECOMMENDED BY INFERENCE ENGINE</span>
+            <div className="bg-white border border-neutral-200 border-l-4 border-l-[#0A0A0A] rounded-2xl p-5 shadow-xs space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0A0A0A] uppercase">
+                <Sparkles className="w-4 h-4 text-[#0A0A0A]" />
+                <span>Recommended by Inference Engine</span>
               </div>
-              <h4 className="font-black text-sm text-[#111111]">
+              <h4 className="font-bold text-sm text-[#0A0A0A]">
                 {recommendation.testName}
               </h4>
-              <p className="text-xs text-neutral-800 leading-relaxed">
+              <p className="text-xs text-neutral-600 leading-relaxed">
                 {recommendation.reason}
               </p>
               {recommendation.testType !== testType && (
                 <button
                   onClick={() => setTestType(recommendation.testType)}
-                  className="mt-1 px-3 py-1 bg-[#111111] text-white text-[11px] font-bold border border-black hover:bg-[#FFE500] hover:text-black transition-colors"
+                  className="mt-1 px-4 py-1.5 rounded-full bg-[#0A0A0A] text-white text-[11px] font-semibold hover:bg-neutral-800 transition-colors"
                 >
-                  APPLY RECOMMENDED TEST →
+                  Apply Recommended Test →
                 </button>
               )}
             </div>
@@ -386,14 +386,14 @@ export default function StatisticalAnalysisPage() {
         {/* Right Column: Active Results Output Card */}
         <div className="lg:col-span-7 space-y-6">
           {activeResult ? (
-            <div className="bg-white border-2 border-[#111111] p-6 shadow-[3px_3px_0px_#111111] space-y-6">
+            <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.08)] space-y-6">
               {/* Result Title & Significance Badge */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b-2 border-[#111111] gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-neutral-200 gap-2">
                 <div>
-                  <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-widest">
+                  <span className="text-[10px] font-mono font-medium text-neutral-500 uppercase tracking-widest">
                     STATISTICAL OUTCOME
                   </span>
-                  <h3 className="font-extrabold text-base text-[#111111]">
+                  <h3 className="font-bold text-base text-[#0A0A0A]">
                     {activeResult.title || 'Analysis Result'}
                   </h3>
                 </div>
@@ -401,10 +401,10 @@ export default function StatisticalAnalysisPage() {
                 <div className="flex items-center gap-2">
                   {activeResult.results?.significant !== undefined && (
                     <span
-                      className={`px-2 py-0.5 font-bold text-[10px] font-mono border border-black uppercase ${
+                      className={`px-3 py-1 rounded-full font-semibold text-[10px] font-mono border uppercase ${
                         activeResult.results.significant
-                          ? 'bg-[#27C98A] text-black'
-                          : 'bg-neutral-200 text-neutral-700'
+                          ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                          : 'bg-neutral-100 text-neutral-600 border-neutral-300'
                       }`}
                     >
                       {activeResult.results.significant
@@ -418,65 +418,65 @@ export default function StatisticalAnalysisPage() {
               {/* Exact Numerical Values Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-center">
                 {activeResult.results?.tStatistic !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">t-STATISTIC</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.tStatistic}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.fStatistic !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">F-STATISTIC</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.fStatistic}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.uStatistic !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">U-STATISTIC</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.uStatistic}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.chiSquare !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">χ² STATISTIC</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.chiSquare}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.coefficient !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">CORRELATION (r / ρ)</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.coefficient}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.rSquared !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">R² (VARIANCE EXP)</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.rSquared}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.degreesOfFreedom !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">DEGREES OF FREEDOM (df)</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.degreesOfFreedom}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.pValue !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">p-VALUE</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.pValue < 0.0001
                         ? '< .0001'
                         : activeResult.results.pValue}
@@ -484,25 +484,25 @@ export default function StatisticalAnalysisPage() {
                   </div>
                 )}
                 {activeResult.results?.cohensD !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">COHEN&apos;S d (EFFECT)</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.cohensD}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.oddsRatio !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">ODDS RATIO (OR)</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.oddsRatio}
                     </div>
                   </div>
                 )}
                 {activeResult.results?.etaSquared !== undefined && (
-                  <div className="p-2 bg-[#F7F7F2] border border-neutral-300">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                     <div className="text-[9px] text-neutral-500">η² (EFFECT SIZE)</div>
-                    <div className="text-lg font-black text-[#111111]">
+                    <div className="text-lg font-extrabold text-[#0A0A0A]">
                       {activeResult.results.etaSquared}
                     </div>
                   </div>
@@ -511,9 +511,9 @@ export default function StatisticalAnalysisPage() {
 
               {/* Practical Significance & Effect Size Badge */}
               {activeResult.results?.effectSizeMagnitude && (
-                <div className="p-3 bg-white border border-[#111111] flex items-center justify-between text-xs font-mono">
-                  <span className="text-neutral-600 font-bold">PRACTICAL / CLINICAL SIGNIFICANCE:</span>
-                  <span className="font-extrabold px-2 py-0.5 bg-[#FFE500] text-black border border-black uppercase">
+                <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200 flex items-center justify-between text-xs font-mono">
+                  <span className="text-neutral-600 font-semibold">PRACTICAL / CLINICAL SIGNIFICANCE:</span>
+                  <span className="font-semibold px-3 py-1 rounded-full bg-[#0A0A0A] text-white uppercase">
                     {activeResult.results.effectSizeMagnitude} Effect Size
                   </span>
                 </div>
@@ -521,9 +521,9 @@ export default function StatisticalAnalysisPage() {
 
               {/* Assumptions & Diagnostics Warnings */}
               {activeResult.results?.warnings && activeResult.results.warnings.length > 0 && (
-                <div className="p-3 bg-[#FFF5F5] border border-amber-600 space-y-1 font-mono text-xs">
-                  <div className="font-bold text-amber-900 uppercase flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 text-amber-700" />
+                <div className="p-4 rounded-xl bg-neutral-100 border border-[#0A0A0A] space-y-1 font-mono text-xs">
+                  <div className="font-bold text-[#0A0A0A] uppercase flex items-center gap-1.5">
+                    <AlertCircle className="w-4 h-4 text-[#0A0A0A]" />
                     <span>Statistical Assumption Diagnostics</span>
                   </div>
                   {activeResult.results.warnings.map((w: string, i: number) => (
@@ -535,21 +535,21 @@ export default function StatisticalAnalysisPage() {
               )}
 
               {/* Formal APA Manuscript Statement Card */}
-              <div className="p-4 bg-[#F7F7F2] border border-[#111111] space-y-2">
-                <div className="flex items-center justify-between text-xs font-mono font-bold text-neutral-700">
+              <div className="p-4 rounded-xl bg-[#FAFAFA] border border-neutral-200 space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-mono font-semibold text-neutral-700">
                   <span className="flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-[#111111]" />
+                    <BookOpen className="w-3.5 h-3.5 text-[#0A0A0A]" />
                     <span>APA / NATURE PUBLICATION STATEMENT</span>
                   </span>
                   <button
                     onClick={copyApaString}
-                    className="flex items-center gap-1 px-2 py-0.5 bg-white border border-neutral-300 hover:border-black text-[10px]"
+                    className="flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-neutral-300 hover:border-[#0A0A0A] text-[10px]"
                   >
-                    {copied ? <Check className="w-3 h-3 text-[#27C98A]" /> : <Copy className="w-3 h-3" />}
+                    {copied ? <Check className="w-3 h-3 text-[#0A0A0A]" /> : <Copy className="w-3 h-3" />}
                     <span>{copied ? 'COPIED' : 'COPY'}</span>
                   </button>
                 </div>
-                <blockquote className="font-serif italic text-sm text-[#111111] bg-white p-3 border border-neutral-300 leading-relaxed select-text">
+                <blockquote className="font-serif italic text-sm text-[#0A0A0A] bg-white p-3.5 rounded-xl border border-neutral-200 leading-relaxed select-text">
                   &ldquo;{activeResult.results?.apaString || activeResult.interpretation}&rdquo;
                 </blockquote>
               </div>
@@ -557,30 +557,30 @@ export default function StatisticalAnalysisPage() {
               {/* Group Comparisons if ANOVA */}
               {activeResult.results?.postHocComparisons && (
                 <div className="space-y-2">
-                  <div className="text-xs font-bold uppercase text-[#111111]">
+                  <div className="text-xs font-bold uppercase text-[#0A0A0A]">
                     POST-HOC PAIRWISE COMPARISONS (BONFERRONI ADJUSTED)
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs font-mono border-collapse">
                       <thead>
-                        <tr className="border-b border-[#111111] bg-[#F7F7F2]">
-                          <th className="p-1.5 text-left">COMPARISON</th>
-                          <th className="p-1.5 text-right">MEAN DIFF</th>
-                          <th className="p-1.5 text-right">ADJ p-VALUE</th>
-                          <th className="p-1.5 text-right">SIGNIFICANCE</th>
+                        <tr className="border-b border-neutral-300 bg-[#FAFAFA]">
+                          <th className="p-2 text-left">COMPARISON</th>
+                          <th className="p-2 text-right">MEAN DIFF</th>
+                          <th className="p-2 text-right">ADJ p-VALUE</th>
+                          <th className="p-2 text-right">SIGNIFICANCE</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-200">
                         {activeResult.results.postHocComparisons.map((c: any, idx: number) => (
                           <tr key={idx}>
-                            <td className="p-1.5 font-bold">
+                            <td className="p-2 font-bold">
                               {c.groupA} vs {c.groupB}
                             </td>
-                            <td className="p-1.5 text-right">{c.diff}</td>
-                            <td className="p-1.5 text-right">{c.pValue}</td>
-                            <td className="p-1.5 text-right">
+                            <td className="p-2 text-right">{c.diff}</td>
+                            <td className="p-2 text-right">{c.pValue}</td>
+                            <td className="p-2 text-right">
                               {c.significant ? (
-                                <span className="text-[#27C98A] font-bold">p &lt; 0.05 *</span>
+                                <span className="text-[#0A0A0A] font-bold">p &lt; 0.05 *</span>
                               ) : (
                                 <span className="text-neutral-400">ns</span>
                               )}
@@ -597,23 +597,23 @@ export default function StatisticalAnalysisPage() {
               <div className="pt-2 flex justify-end">
                 <Link
                   href={`/projects/${projectId}/figures`}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-[#FFE500] text-black font-bold text-xs border border-black shadow-[2px_2px_0px_#111111] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0A0A0A] text-white font-semibold text-xs hover:bg-neutral-800 hover:-translate-y-0.5 transition-all"
                 >
-                  <span>GENERATE SCIENTIFIC FIGURE FOR THIS TEST</span>
+                  <span>Generate Scientific Figure for This Test</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="bg-white border-2 border-[#111111] p-12 text-center text-xs font-mono text-neutral-500 shadow-[2px_2px_0px_#111111]">
+            <div className="bg-white border border-neutral-200 rounded-2xl p-12 text-center text-xs font-mono text-neutral-500 shadow-xs">
               Select variables on the left and click &ldquo;Compute Test Statistic&rdquo; to execute analysis.
             </div>
           )}
 
           {/* Past Analyses Table */}
           {pastAnalyses.length > 0 && (
-            <div className="bg-white border border-[#111111] p-4 shadow-[2px_2px_0px_#111111]">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#111111] pb-2 mb-2 border-b border-neutral-200">
+            <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-xs">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#0A0A0A] pb-3 mb-2 border-b border-neutral-200">
                 SAVED EXPERIMENTAL ANALYSES ({pastAnalyses.length})
               </div>
               <div className="divide-y divide-neutral-200 text-xs font-mono">
@@ -630,16 +630,16 @@ export default function StatisticalAnalysisPage() {
                         });
                       } catch {}
                     }}
-                    className="py-2.5 flex items-center justify-between hover:bg-[#F7F7F2] px-2 cursor-pointer transition-colors"
+                    className="py-3 flex items-center justify-between hover:bg-[#FAFAFA] px-2.5 rounded-lg cursor-pointer transition-colors"
                   >
                     <div>
-                      <div className="font-bold text-[#111111]">{a.title}</div>
+                      <div className="font-bold text-[#0A0A0A]">{a.title}</div>
                       <div className="text-[10px] text-neutral-500 uppercase">
                         {a.analysisType} • {new Date(a.createdAt).toLocaleDateString()}
                       </div>
                     </div>
-                    <span className="text-xs text-neutral-400 hover:text-black">
-                      LOAD RESULTS →
+                    <span className="text-xs text-neutral-500 hover:text-[#0A0A0A]">
+                      Load Results →
                     </span>
                   </div>
                 ))}

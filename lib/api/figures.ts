@@ -5,12 +5,17 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const projectId = searchParams.get('projectId');
+    const datasetId = searchParams.get('datasetId');
+
+    const where: any = {};
+    if (projectId) where.projectId = projectId;
+    if (datasetId) where.datasetId = datasetId;
 
     const figures = await prisma.scientificFigure.findMany({
-      where: projectId ? { projectId } : undefined,
-      orderBy: { updatedAt: 'desc' },
+      where: Object.keys(where).length > 0 ? where : undefined,
+      orderBy: { createdAt: 'asc' },
       include: {
-        dataset: { select: { id: true, name: true } },
+        dataset: { select: { id: true, name: true, rowCount: true, columnCount: true } },
       },
     });
 
@@ -26,12 +31,17 @@ export async function POST(req: NextRequest) {
     const {
       projectId,
       datasetId,
+      mlModelId = null,
       title,
+      caption = null,
       chartType,
       journalPreset = 'nature',
-      colorPalette = 'viridis',
+      colorPalette = 'grayscale',
       columnMappings = {},
       figureConfig = {},
+      statisticsJson = {},
+      validationJson = {},
+      rendererVersion = '2.0.0',
       svgContent,
     } = body;
 
@@ -57,24 +67,28 @@ export async function POST(req: NextRequest) {
       data: {
         projectId,
         datasetId: validDatasetId,
+        mlModelId: mlModelId || null,
         title,
+        caption,
         chartType,
         journalPreset,
         colorPalette,
-        columnMappings: JSON.stringify(columnMappings),
-        figureConfig: JSON.stringify(figureConfig),
+        columnMappings: typeof columnMappings === 'string' ? columnMappings : JSON.stringify(columnMappings),
+        figureConfig: typeof figureConfig === 'string' ? figureConfig : JSON.stringify(figureConfig),
+        statisticsJson: typeof statisticsJson === 'string' ? statisticsJson : JSON.stringify(statisticsJson),
+        validationJson: typeof validationJson === 'string' ? validationJson : JSON.stringify(validationJson),
+        rendererVersion,
         svgContent: svgContent || null,
       },
     });
 
-    // Audit log
     await prisma.auditLog.create({
       data: {
         projectId,
         action: 'FIGURE_CREATED',
         entityType: 'ScientificFigure',
         entityId: figure.id,
-        details: JSON.stringify({ title, chartType, journalPreset }),
+        details: JSON.stringify({ title, chartType, journalPreset, datasetId: validDatasetId, mlModelId }),
       },
     });
 
@@ -83,4 +97,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
-

@@ -31,17 +31,17 @@ export default function ROCCurveView({ rocCurve, rocAuc }: ROCCurveViewProps) {
   const areaD = `${pathD} L ${toX(1)} ${toY(0)} L ${toX(0)} ${toY(0)} Z`;
 
   return (
-    <div className="inline-block bg-white border border-[#111111] p-3 shadow-[2px_2px_0px_#111111]">
-      <div className="text-xs font-bold uppercase tracking-wider text-[#111111] mb-2 flex items-center justify-between">
+    <div className="inline-block bg-white border border-neutral-200 rounded-xl p-4 shadow-xs">
+      <div className="text-xs font-bold uppercase tracking-wider text-[#0A0A0A] mb-2 flex items-center justify-between gap-4">
         <span>ROC DISCRIMINATION CURVE</span>
-        <span className="px-1.5 py-0.5 bg-[#FFE500] text-[#111111] font-mono font-bold text-[10px] border border-black">
+        <span className="px-2.5 py-0.5 rounded-full bg-[#0A0A0A] text-white font-mono font-semibold text-[10px]">
           AUC = {rocAuc !== undefined ? rocAuc.toFixed(3) : '—'}
         </span>
       </div>
 
       <svg width={size} height={size} className="overflow-visible font-mono text-[9px]">
         {/* Shaded Area under curve */}
-        <path d={areaD} fill="rgba(39, 201, 138, 0.25)" />
+        <path d={areaD} fill="rgba(10, 10, 10, 0.08)" />
 
         {/* Diagonal Chance Line (Reference Diagonal) */}
         <line
@@ -49,17 +49,17 @@ export default function ROCCurveView({ rocCurve, rocAuc }: ROCCurveViewProps) {
           y1={toY(0)}
           x2={toX(1)}
           y2={toY(1)}
-          stroke="#999999"
+          stroke="#A3A3A3"
           strokeWidth={1}
           strokeDasharray="3 3"
         />
 
         {/* Axes */}
-        <line x1={toX(0)} y1={toY(0)} x2={toX(1)} y2={toY(0)} stroke="#111111" strokeWidth={1.2} />
-        <line x1={toX(0)} y1={toY(0)} x2={toX(0)} y2={toY(1)} stroke="#111111" strokeWidth={1.2} />
+        <line x1={toX(0)} y1={toY(0)} x2={toX(1)} y2={toY(0)} stroke="#0A0A0A" strokeWidth={1.2} />
+        <line x1={toX(0)} y1={toY(0)} x2={toX(0)} y2={toY(1)} stroke="#0A0A0A" strokeWidth={1.2} />
 
         {/* ROC Curve Path */}
-        <path d={pathD} fill="none" stroke="#111111" strokeWidth={2} />
+        <path d={pathD} fill="none" stroke="#0A0A0A" strokeWidth={2} />
 
         {/* Points */}
         {points.map((p, idx) => (
@@ -67,10 +67,10 @@ export default function ROCCurveView({ rocCurve, rocAuc }: ROCCurveViewProps) {
             key={idx}
             cx={toX(p.fpr)}
             cy={toY(p.tpr)}
-            r={3}
-            fill="#FFE500"
-            stroke="#111111"
-            strokeWidth={1}
+            r={2.5}
+            fill="#FFFFFF"
+            stroke="#0A0A0A"
+            strokeWidth={1.2}
           />
         ))}
 

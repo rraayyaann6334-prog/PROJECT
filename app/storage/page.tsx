@@ -135,50 +135,50 @@ export default function StorageManagementPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+    <div className="max-w-5xl mx-auto px-5 sm:px-8 py-10 space-y-8">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-[#111111] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-neutral-200 pb-5">
         <div>
-          <div className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1">
+          <div className="text-[11px] font-mono font-medium text-neutral-500 uppercase tracking-widest mb-1.5">
             HOST SYSTEM FOOTPRINT
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#111111] uppercase tracking-tight flex items-center gap-2">
-            <HardDrive className="w-7 h-7 text-[#111111]" />
-            <span>LOCAL STORAGE MANAGEMENT</span>
+          <h1 className="text-3xl font-extrabold text-[#0A0A0A] tracking-tight flex items-center gap-2.5">
+            <HardDrive className="w-7 h-7 text-[#0A0A0A]" />
+            <span>Local Storage Management</span>
           </h1>
-          <p className="text-xs text-neutral-600 font-mono mt-1">
+          <p className="text-xs text-neutral-500 font-mono mt-1">
             Transparent breakdown of disk space utilized by SQLite and local data directories.
           </p>
         </div>
 
         <button
           onClick={fetchStats}
-          className="p-2 bg-white border border-[#111111] shadow-[2px_2px_0px_#111111] self-start sm:self-auto"
+          className="p-2.5 rounded-full bg-white border border-neutral-300 hover:border-[#0A0A0A] self-start sm:self-auto transition-colors"
           title="Refresh storage statistics"
         >
-          <RefreshCw className={`w-4 h-4 text-[#111111] ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 text-[#0A0A0A] ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {/* Primary Storage Footprint Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white border-2 border-[#111111] p-4 shadow-[3px_3px_0px_#111111]">
-          <div className="text-[10px] font-mono font-bold text-neutral-500 uppercase">
+        <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-[0_8px_24px_-14px_rgba(0,0,0,0.08)]">
+          <div className="text-[10px] font-mono font-medium text-neutral-500 uppercase tracking-wider">
             TOTAL DISK FOOTPRINT
           </div>
-          <div className="text-2xl font-black text-[#111111] mt-2">
+          <div className="text-2xl font-extrabold text-[#0A0A0A] mt-2">
             {formatBytes(stats?.totalSizeBytes)}
           </div>
-          <div className="text-[10px] font-mono text-[#27C98A] font-bold mt-1">
-            Zero cloud storage
+          <div className="text-[10px] font-mono text-[#0A0A0A] font-medium mt-1">
+            Local filesystem storage
           </div>
         </div>
 
-        <div className="bg-white border-2 border-[#111111] p-4 shadow-[3px_3px_0px_#111111]">
-          <div className="text-[10px] font-mono font-bold text-neutral-500 uppercase">
+        <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-[0_8px_24px_-14px_rgba(0,0,0,0.08)]">
+          <div className="text-[10px] font-mono font-medium text-neutral-500 uppercase tracking-wider">
             SQLITE DATABASE FILE
           </div>
-          <div className="text-2xl font-black text-[#111111] mt-2">
+          <div className="text-2xl font-extrabold text-[#0A0A0A] mt-2">
             {formatBytes(stats?.databaseSizeBytes)}
           </div>
           <div className="text-[10px] font-mono text-neutral-500 mt-1">
@@ -186,11 +186,11 @@ export default function StorageManagementPage() {
           </div>
         </div>
 
-        <div className="bg-white border-2 border-[#111111] p-4 shadow-[3px_3px_0px_#111111]">
-          <div className="text-[10px] font-mono font-bold text-neutral-500 uppercase">
+        <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-[0_8px_24px_-14px_rgba(0,0,0,0.08)]">
+          <div className="text-[10px] font-mono font-medium text-neutral-500 uppercase tracking-wider">
             RAW DATASETS (CSV/XLSX)
           </div>
-          <div className="text-2xl font-black text-[#111111] mt-2">
+          <div className="text-2xl font-extrabold text-[#0A0A0A] mt-2">
             {formatBytes(stats?.datasetsSizeBytes)}
           </div>
           <div className="text-[10px] font-mono text-neutral-500 mt-1">
@@ -198,11 +198,11 @@ export default function StorageManagementPage() {
           </div>
         </div>
 
-        <div className="bg-white border-2 border-[#111111] p-4 shadow-[3px_3px_0px_#111111]">
-          <div className="text-[10px] font-mono font-bold text-neutral-500 uppercase">
-            FIGURES & REPORTS
+        <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-[0_8px_24px_-14px_rgba(0,0,0,0.08)]">
+          <div className="text-[10px] font-mono font-medium text-neutral-500 uppercase tracking-wider">
+            FIGURES &amp; REPORTS
           </div>
-          <div className="text-2xl font-black text-[#111111] mt-2">
+          <div className="text-2xl font-extrabold text-[#0A0A0A] mt-2">
             {formatBytes((stats?.figuresSizeBytes || 0) + (stats?.reportsSizeBytes || 0))}
           </div>
           <div className="text-[10px] font-mono text-neutral-500 mt-1">
@@ -212,23 +212,23 @@ export default function StorageManagementPage() {
       </div>
 
       {/* Local Filesystem Paths & Architecture */}
-      <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
-        <div className="text-xs font-mono font-bold text-[#111111] uppercase tracking-wider pb-2 border-b border-neutral-200 flex items-center justify-between">
+      <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.08)] space-y-4">
+        <div className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider pb-3 border-b border-neutral-200 flex items-center justify-between">
           <span>HOST PC FILESYSTEM PATHS</span>
-          <span className="text-[10px] text-[#27C98A] font-bold">100% EMBEDDED</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-neutral-100 text-[#0A0A0A] text-[10px] font-semibold">100% EMBEDDED</span>
         </div>
 
         <div className="space-y-3 font-mono text-xs">
-          <div className="p-3 bg-[#F7F7F2] border border-neutral-300">
-            <span className="text-neutral-500 text-[10px] block">DATABASE FILE:</span>
-            <span className="font-bold text-black break-all">
+          <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <span className="text-neutral-500 text-[10px] block mb-0.5">DATABASE FILE:</span>
+            <span className="font-semibold text-[#0A0A0A] break-all">
               {stats?.paths.databaseFile || './data/researchmate.db'}
             </span>
           </div>
 
-          <div className="p-3 bg-[#F7F7F2] border border-neutral-300">
-            <span className="text-neutral-500 text-[10px] block">DATASET RAW STORAGE DIRECTORY:</span>
-            <span className="font-bold text-black break-all">
+          <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <span className="text-neutral-500 text-[10px] block mb-0.5">DATASET RAW STORAGE DIRECTORY:</span>
+            <span className="font-semibold text-[#0A0A0A] break-all">
               {stats?.paths.datasetsDir || './data/datasets'}
             </span>
           </div>
@@ -236,45 +236,45 @@ export default function StorageManagementPage() {
       </div>
 
       {/* Database Entity Row Breakdown */}
-      <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
-        <div className="text-xs font-mono font-bold text-[#111111] uppercase tracking-wider pb-2 border-b border-neutral-200">
+      <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.08)] space-y-4">
+        <div className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider pb-3 border-b border-neutral-200">
           SQLITE TABLE RECORD COUNTS
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center font-mono">
-          <div className="p-3 bg-[#F7F7F2] border border-neutral-300">
-            <div className="text-xl font-black text-black">{stats?.counts.projects || 0}</div>
+          <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <div className="text-xl font-extrabold text-[#0A0A0A]">{stats?.counts.projects || 0}</div>
             <div className="text-[10px] text-neutral-500 mt-0.5">Projects</div>
           </div>
-          <div className="p-3 bg-[#F7F7F2] border border-neutral-300">
-            <div className="text-xl font-black text-black">{stats?.counts.datasets || 0}</div>
+          <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <div className="text-xl font-extrabold text-[#0A0A0A]">{stats?.counts.datasets || 0}</div>
             <div className="text-[10px] text-neutral-500 mt-0.5">Datasets</div>
           </div>
-          <div className="p-3 bg-[#F7F7F2] border border-neutral-300">
-            <div className="text-xl font-black text-black">{stats?.counts.analyses || 0}</div>
+          <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <div className="text-xl font-extrabold text-[#0A0A0A]">{stats?.counts.analyses || 0}</div>
             <div className="text-[10px] text-neutral-500 mt-0.5">Analyses</div>
           </div>
-          <div className="p-3 bg-[#F7F7F2] border border-neutral-300">
-            <div className="text-xl font-black text-black">{stats?.counts.figures || 0}</div>
+          <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <div className="text-xl font-extrabold text-[#0A0A0A]">{stats?.counts.figures || 0}</div>
             <div className="text-[10px] text-neutral-500 mt-0.5">Figures</div>
           </div>
-          <div className="p-3 bg-[#F7F7F2] border border-neutral-300">
-            <div className="text-xl font-black text-black">{stats?.counts.mlModels || 0}</div>
+          <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <div className="text-xl font-extrabold text-[#0A0A0A]">{stats?.counts.mlModels || 0}</div>
             <div className="text-[10px] text-neutral-500 mt-0.5">ML Models</div>
           </div>
-          <div className="p-3 bg-[#F7F7F2] border border-neutral-300">
-            <div className="text-xl font-black text-black">{stats?.counts.reports || 0}</div>
+          <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200">
+            <div className="text-xl font-extrabold text-[#0A0A0A]">{stats?.counts.reports || 0}</div>
             <div className="text-[10px] text-neutral-500 mt-0.5">Reports</div>
           </div>
         </div>
       </div>
 
       {/* Backup & Restoration Section */}
-      <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-neutral-200">
+      <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.08)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-200">
           <div>
-            <div className="text-xs font-mono font-bold text-[#111111] uppercase tracking-wider">
-              DATABASE BACKUPS & SNAPSHOTS
+            <div className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider">
+              DATABASE BACKUPS &amp; SNAPSHOTS
             </div>
             <p className="text-xs text-neutral-500 font-mono mt-0.5">
               Create offline snapshots of SQLite records and raw dataset files to ./data/backups.
@@ -283,18 +283,18 @@ export default function StorageManagementPage() {
           <button
             onClick={handleBackup}
             disabled={backingUp}
-            className="px-4 py-2 bg-[#FFE500] text-black font-extrabold text-xs border border-black shadow-[2px_2px_0px_#111111] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all disabled:opacity-50"
+            className="px-5 py-2 rounded-full bg-[#0A0A0A] text-white font-semibold text-xs hover:bg-neutral-800 hover:-translate-y-0.5 transition-all disabled:opacity-50"
           >
-            {backingUp ? 'CREATING BACKUP...' : 'CREATE NEW BACKUP SNAPSHOT'}
+            {backingUp ? 'Creating Backup...' : 'Create Backup Snapshot'}
           </button>
         </div>
 
         {backups.length > 0 ? (
           <div className="divide-y divide-neutral-200 font-mono text-xs">
             {backups.map((b) => (
-              <div key={b.name} className="py-2.5 flex items-center justify-between gap-4">
+              <div key={b.name} className="py-3 flex items-center justify-between gap-4">
                 <div>
-                  <div className="font-bold text-black">{b.name}</div>
+                  <div className="font-semibold text-[#0A0A0A]">{b.name}</div>
                   <div className="text-[10px] text-neutral-500">
                     Created: {new Date(b.createdAt).toLocaleString()} • Datasets:{' '}
                     {b.manifest?.datasetsCount ?? 'N/A'}
@@ -303,9 +303,9 @@ export default function StorageManagementPage() {
                 <button
                   onClick={() => handleRestore(b.name)}
                   disabled={restoring}
-                  className="px-3 py-1 bg-white border border-[#111111] text-xs font-bold hover:bg-[#FFE500] disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-full bg-white border border-neutral-300 text-xs font-semibold hover:border-[#0A0A0A] disabled:opacity-50 transition-colors"
                 >
-                  {restoring ? 'RESTORING...' : 'RESTORE'}
+                  {restoring ? 'Restoring...' : 'Restore'}
                 </button>
               </div>
             ))}
@@ -318,11 +318,11 @@ export default function StorageManagementPage() {
       </div>
 
       {/* Missing-File Diagnostic Scan */}
-      <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-neutral-200">
+      <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.08)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-200">
           <div>
-            <div className="text-xs font-mono font-bold text-[#111111] uppercase tracking-wider">
-              DATASET INTEGRITY & MISSING-FILE DETECTOR
+            <div className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider">
+              DATASET INTEGRITY &amp; MISSING-FILE DETECTOR
             </div>
             <p className="text-xs text-neutral-500 font-mono mt-0.5">
               Verify that every SQLite dataset reference points to a valid file on disk.
@@ -331,18 +331,18 @@ export default function StorageManagementPage() {
           <button
             onClick={handleScanMissingFiles}
             disabled={scanning}
-            className="px-4 py-2 bg-[#F7F7F2] text-black font-bold text-xs border border-black hover:bg-neutral-200 font-mono disabled:opacity-50"
+            className="px-5 py-2 rounded-full bg-[#262626] text-white font-semibold text-xs hover:bg-[#0A0A0A] font-mono disabled:opacity-50 transition-colors"
           >
-            {scanning ? 'SCANNING FILESYSTEM...' : 'SCAN INTEGRITY'}
+            {scanning ? 'Scanning Filesystem...' : 'Scan Integrity'}
           </button>
         </div>
 
         {missingReport && (
-          <div className={`p-3 border font-mono text-xs ${missingReport.healthy ? 'bg-green-50 border-green-300 text-green-900' : 'bg-red-50 border-red-300 text-red-900'}`}>
-            <div className="font-bold">
-              {missingReport.healthy ? '✓ All dataset files verified intact on local filesystem.' : `⚠️ Warning: ${missingReport.missingCount} dataset file(s) missing from disk!`}
+          <div className={`p-3.5 rounded-xl border font-mono text-xs ${missingReport.healthy ? 'bg-[#FAFAFA] border-neutral-300 text-[#0A0A0A]' : 'bg-neutral-100 border-[#0A0A0A] text-[#0A0A0A]'}`}>
+            <div className="font-semibold">
+              {missingReport.healthy ? '✓ All dataset files verified intact on local filesystem.' : `Warning: ${missingReport.missingCount} dataset file(s) missing from disk!`}
             </div>
-            <div className="text-[10px] text-neutral-600 mt-1">
+            <div className="text-[10px] text-neutral-500 mt-1">
               Checked {missingReport.totalDatasetsChecked} database records • {missingReport.validDatasets} confirmed on disk.
             </div>
           </div>
@@ -350,20 +350,20 @@ export default function StorageManagementPage() {
       </div>
 
       {/* Database Maintenance Tools */}
-      <div className="bg-[#111111] text-white border-2 border-black p-5 shadow-[4px_4px_0px_#FFE500] space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-neutral-700">
-          <span className="text-xs font-mono font-bold text-[#FFE500] uppercase tracking-wider">
+      <div className="bg-[#0A0A0A] text-white border border-neutral-800 rounded-2xl p-6 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.28)] space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+          <span className="text-xs font-mono font-semibold text-white uppercase tracking-wider">
             SQLITE ENGINE OPTIMIZATION
           </span>
-          <span className="text-[10px] font-mono text-[#27C98A]">OFFLINE SAFE</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-neutral-800 text-neutral-200 text-[10px] font-mono">OFFLINE SAFE</span>
         </div>
 
         <p className="text-xs text-neutral-300 font-mono leading-relaxed">
-          The <code className="text-[#FFE500]">VACUUM</code> operation cleans up fragmentation, reorganizes internal B-trees, and reclaims disk space left behind by deleted datasets or analyses.
+          The <code className="text-white font-bold">VACUUM</code> operation cleans up fragmentation, reorganizes internal B-trees, and reclaims disk space left behind by deleted datasets or analyses.
         </p>
 
         {message && (
-          <div className="p-3 bg-[#1e1e1e] border border-[#27C98A] text-xs font-mono text-[#27C98A] flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-700 text-xs font-mono text-white flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{message}</span>
           </div>
@@ -373,9 +373,9 @@ export default function StorageManagementPage() {
           <button
             onClick={handleVacuum}
             disabled={vacuuming}
-            className="px-5 py-2.5 bg-[#FFE500] text-black font-extrabold text-xs border border-black shadow-[2px_2px_0px_#FFFFFF] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all disabled:opacity-50"
+            className="px-6 py-2.5 rounded-full bg-white text-[#0A0A0A] font-semibold text-xs hover:bg-neutral-200 transition-all disabled:opacity-50"
           >
-            {vacuuming ? 'VACUUMING DATABASE...' : 'EXECUTE SQLITE VACUUM'}
+            {vacuuming ? 'Vacuuming Database...' : 'Execute SQLite VACUUM'}
           </button>
         </div>
       </div>

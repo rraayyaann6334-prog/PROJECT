@@ -11,7 +11,14 @@ export async function GET(
       where: { id },
       include: {
         project: {
-          select: { id: true, title: true, fieldOfStudy: true, targetJournal: true },
+          select: {
+            id: true,
+            title: true,
+            fieldOfStudy: true,
+            targetJournal: true,
+            showAuthorEmail: true,
+            authors: { orderBy: { sortOrder: 'asc' } },
+          },
         },
       },
     });
@@ -40,6 +47,7 @@ export async function PUT(
         title: body.title,
         authors: body.authors,
         affiliation: body.affiliation,
+        authorsJson: body.authorsJson ? JSON.stringify(body.authorsJson) : undefined,
         abstract: body.abstract,
         sections: body.sections ? JSON.stringify(body.sections) : undefined,
         targetJournal: body.targetJournal,

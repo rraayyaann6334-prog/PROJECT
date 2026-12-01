@@ -80,7 +80,7 @@ export async function POST(
           title: 'Therapeutic Suppression: Post-Treatment CRP across Cohort Arms',
           chartType: 'box_jitter',
           journalPreset: 'nature',
-          colorPalette: 'viridis',
+          colorPalette: 'grayscale',
           columnMappings: JSON.stringify({ x: 'cohort', y: 'post_treatment_crp' }),
           figureConfig: JSON.stringify({
             title: 'Biomarker Response (CRP)',
@@ -144,7 +144,7 @@ export async function POST(
           title: 'Diagnostic Divergence: Mean Nuclear Radius by Diagnosis',
           chartType: 'box_jitter',
           journalPreset: 'nature',
-          colorPalette: 'viridis',
+          colorPalette: 'grayscale',
           columnMappings: JSON.stringify({ x: 'diagnosis', y: 'radius_mean' }),
           figureConfig: JSON.stringify({
             title: 'Diagnostic Divergence: Nuclear Radius (μm)',
@@ -189,7 +189,7 @@ export async function POST(
           title: 'Atmospheric CO2 Forcing vs Global Surface Temperature',
           chartType: 'scatter_regression',
           journalPreset: 'nature',
-          colorPalette: 'plasma',
+          colorPalette: 'grayscale',
           columnMappings: JSON.stringify({ x: 'co2_ppm', y: 'surface_temp_c' }),
           figureConfig: JSON.stringify({
             title: 'Atmospheric CO2 vs Surface Temperature',

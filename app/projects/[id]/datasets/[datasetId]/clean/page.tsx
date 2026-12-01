@@ -154,59 +154,59 @@ export default function DataCleaningWorkspace() {
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       {/* Header */}
-      <div className="border-b-2 border-[#111111] pb-4">
+      <div className="border-b border-neutral-200 pb-5">
         <Link
           href={`/projects/${projectId}/datasets/${datasetId}`}
-          className="inline-flex items-center gap-1.5 text-xs font-mono text-neutral-600 hover:text-black mb-1.5 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-neutral-500 hover:text-[#0A0A0A] mb-2 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>BACK TO EXPLORER</span>
         </Link>
-        <div className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1">
+        <div className="text-[11px] font-mono font-medium text-neutral-500 uppercase tracking-widest mb-1">
           DATA ENGINEERING
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-[#111111] uppercase tracking-tight">
-          CLEANING & IMPUTATION WORKSPACE
+        <h1 className="text-3xl font-extrabold text-[#0A0A0A] tracking-tight">
+          Cleaning &amp; Imputation Workspace
         </h1>
-        <p className="text-xs text-neutral-600 font-mono mt-1">
-          Target: <strong className="text-black">{dataset?.name}</strong> • Build non-destructive audit-logged transformation steps.
+        <p className="text-xs text-neutral-500 font-mono mt-1">
+          Target: <strong className="text-[#0A0A0A]">{dataset?.name}</strong> • Build non-destructive audit-logged transformation steps.
         </p>
       </div>
 
       {pipelineError && (
-        <div className="bg-[#FFF5F5] border-2 border-red-600 p-4 flex items-center justify-between text-xs font-mono font-bold text-red-700 shadow-[2px_2px_0px_#dc2626]">
+        <div className="bg-neutral-100 border border-[#0A0A0A] rounded-xl p-4 flex items-center justify-between text-xs font-mono font-semibold text-[#0A0A0A]">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#0A0A0A] shrink-0" />
             <span>{pipelineError}</span>
           </div>
-          <button onClick={() => setPipelineError(null)} className="px-2 py-0.5 bg-white border border-red-300 hover:text-black">
-            DISMISS
+          <button onClick={() => setPipelineError(null)} className="px-3 py-1 rounded-full bg-white border border-neutral-300 hover:border-[#0A0A0A]">
+            Dismiss
           </button>
         </div>
       )}
 
       {pipelineSuccess && (
-        <div className="bg-[#EBFBF4] border-2 border-[#27C98A] p-4 flex items-center gap-2 text-xs font-mono font-bold text-[#1b3a2b] shadow-[2px_2px_0px_#27C98A]">
-          <CheckCircle2 className="w-4 h-4 text-[#27C98A] shrink-0" />
+        <div className="bg-neutral-50 border border-neutral-300 border-l-4 border-l-[#0A0A0A] rounded-xl p-4 flex items-center gap-2 text-xs font-mono font-semibold text-[#0A0A0A]">
+          <CheckCircle2 className="w-4 h-4 text-[#0A0A0A] shrink-0" />
           <span>{pipelineSuccess}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Step Builder */}
-        <div className="lg:col-span-7 bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
-          <div className="text-xs font-mono font-bold text-[#111111] uppercase tracking-wider pb-2 border-b border-neutral-200">
+        <div className="lg:col-span-7 bg-white border border-neutral-200 rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider pb-3 border-b border-neutral-200">
             CONFIGURE TRANSFORMATION STEP
           </div>
 
           <div>
-            <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+            <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
               ACTION TYPE:
             </label>
             <select
               value={selectedAction}
               onChange={(e) => setSelectedAction(e.target.value as any)}
-              className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-bold focus:outline-none"
+              className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-semibold focus:outline-none focus:border-[#0A0A0A]"
             >
               <option value="impute_missing">Impute Missing Values (Mean, Median, Mode, Drop, Ffill)</option>
               <option value="remove_outliers">Treat Statistical Outliers (1.5×IQR / Z-score &gt; 3)</option>
@@ -222,13 +222,13 @@ export default function DataCleaningWorkspace() {
 
           {selectedAction !== 'drop_duplicates' && (
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 TARGET COLUMN:
               </label>
               <select
                 value={selectedCol}
                 onChange={(e) => setSelectedCol(e.target.value)}
-                className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
                 {columns.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -242,13 +242,13 @@ export default function DataCleaningWorkspace() {
           {/* Conditional Sub-settings */}
           {selectedAction === 'impute_missing' && (
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 IMPUTATION STRATEGY:
               </label>
               <select
                 value={imputeMethod}
                 onChange={(e) => setImputeMethod(e.target.value)}
-                className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
                 <option value="median">Median (Recommended for skewed continuous variables)</option>
                 <option value="mean">Mean (Standard Gaussian arithmetic average)</option>
@@ -262,26 +262,26 @@ export default function DataCleaningWorkspace() {
           {selectedAction === 'remove_outliers' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+                <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                   DETECTION METHOD:
                 </label>
                 <select
                   value={outlierMethod}
                   onChange={(e) => setOutlierMethod(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
                 >
                   <option value="iqr">Tukey 1.5×IQR Rule (Non-Parametric Fence)</option>
                   <option value="z_score">Z-Score Standard Deviation &gt; 3.0</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+                <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                   OUTLIER TREATMENT:
                 </label>
                 <select
                   value={outlierTreatment}
                   onChange={(e) => setOutlierTreatment(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
                 >
                   <option value="filter">Filter (Exclude extreme outlier rows)</option>
                   <option value="cap">Cap (Winsorize to upper/lower boundaries)</option>
@@ -293,13 +293,13 @@ export default function DataCleaningWorkspace() {
 
           {selectedAction === 'scale_column' && (
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 SCALING FORMULA:
               </label>
               <select
                 value={scaleType}
                 onChange={(e) => setScaleType(e.target.value)}
-                className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
                 <option value="z_score">Z-Score Standardization: (x - μ) / σ</option>
                 <option value="min_max">Min-Max Normalization: (x - min) / (max - min)</option>
@@ -310,13 +310,13 @@ export default function DataCleaningWorkspace() {
 
           {selectedAction === 'encode_category' && (
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 ENCODING SCHEME:
               </label>
               <select
                 value={encodingType}
                 onChange={(e) => setEncodingType(e.target.value as any)}
-                className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
                 <option value="one_hot">One-Hot Encoding (Generate 0/1 Dummy Columns)</option>
                 <option value="label">Label Encoding (Map unique strings to integers)</option>
@@ -326,13 +326,13 @@ export default function DataCleaningWorkspace() {
 
           {selectedAction === 'convert_type' && (
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 TARGET DATA TYPE:
               </label>
               <select
                 value={targetType}
                 onChange={(e) => setTargetType(e.target.value as any)}
-                className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
                 <option value="numeric">Numerical (Float / Integer)</option>
                 <option value="string">Categorical String</option>
@@ -343,16 +343,16 @@ export default function DataCleaningWorkspace() {
 
           {selectedAction === 'standardize_text' && (
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 STRING TRANSFORMATION:
               </label>
               <select
                 value={textStandardizeMode}
                 onChange={(e) => setTextStandardizeMode(e.target.value as any)}
-                className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               >
-                <option value="trim_lower">Trim Whitespace & Lowercase</option>
-                <option value="trim">Trim Leading & Trailing Whitespace</option>
+                <option value="trim_lower">Trim Whitespace &amp; Lowercase</option>
+                <option value="trim">Trim Leading &amp; Trailing Whitespace</option>
                 <option value="upper">UPPERCASE</option>
                 <option value="title">Title Case (Capitalize Each Word)</option>
               </select>
@@ -362,13 +362,13 @@ export default function DataCleaningWorkspace() {
           {selectedAction === 'filter_rows' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+                <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                   FILTER OPERATOR:
                 </label>
                 <select
                   value={filterOp}
                   onChange={(e) => setFilterOp(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
                 >
                   <option value="greater_than">Greater than (&gt;)</option>
                   <option value="less_than">Less than (&lt;)</option>
@@ -378,7 +378,7 @@ export default function DataCleaningWorkspace() {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+                <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                   FILTER VALUE:
                 </label>
                 <input
@@ -386,7 +386,7 @@ export default function DataCleaningWorkspace() {
                   value={filterVal}
                   onChange={(e) => setFilterVal(e.target.value)}
                   placeholder="e.g. 50 or Control"
-                  className="w-full px-3 py-1.5 bg-[#F7F7F2] border border-neutral-300 text-xs font-mono focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
                 />
               </div>
             </div>
@@ -394,24 +394,24 @@ export default function DataCleaningWorkspace() {
 
           <button
             onClick={handleAddStep}
-            className="w-full py-2 bg-[#FFE500] text-black font-extrabold text-xs border border-black shadow-[2px_2px_0px_#111111] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 rounded-full bg-[#262626] text-white font-semibold text-xs hover:bg-[#0A0A0A] transition-all flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            <span>ADD TO PIPELINE QUEUE</span>
+            <span>Add to Pipeline Queue</span>
           </button>
         </div>
 
         {/* Right Column: Execution Queue */}
-        <div className="lg:col-span-5 bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white border border-neutral-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between pb-2 mb-3 border-b border-neutral-200">
-              <span className="text-xs font-mono font-bold text-[#111111] uppercase tracking-wider">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-neutral-200">
+              <span className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider">
                 QUEUED STEPS ({steps.length})
               </span>
               {steps.length > 0 && (
                 <button
                   onClick={() => setSteps([])}
-                  className="text-[10px] font-mono text-red-600 hover:underline flex items-center gap-1"
+                  className="text-[10px] font-mono text-neutral-600 hover:text-[#0A0A0A] hover:underline flex items-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>CLEAR</span>
@@ -424,19 +424,19 @@ export default function DataCleaningWorkspace() {
                 {steps.map((st, idx) => (
                   <div
                     key={st.id}
-                    className="p-2.5 bg-[#F7F7F2] border border-neutral-300 flex items-start justify-between gap-2"
+                    className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200 flex items-start justify-between gap-2"
                   >
                     <div>
-                      <div className="text-[10px] font-mono text-neutral-500 font-bold">
+                      <div className="text-[10px] font-mono text-neutral-500 font-semibold">
                         STEP {idx + 1}
                       </div>
-                      <div className="text-xs font-bold text-[#111111] mt-0.5">
+                      <div className="text-xs font-bold text-[#0A0A0A] mt-0.5">
                         {st.description}
                       </div>
                     </div>
                     <button
                       onClick={() => handleRemoveStep(st.id)}
-                      className="text-neutral-400 hover:text-red-600"
+                      className="text-neutral-400 hover:text-[#0A0A0A]"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -457,9 +457,9 @@ export default function DataCleaningWorkspace() {
                 type="checkbox"
                 checked={saveAsNewVersion}
                 onChange={(e) => setSaveAsNewVersion(e.target.checked)}
-                className="w-4 h-4"
+                className="w-4 h-4 accent-[#0A0A0A]"
               />
-              <span className="font-bold text-[#111111]">
+              <span className="font-semibold text-[#0A0A0A]">
                 Save as new dataset version (preserves raw original)
               </span>
             </label>
@@ -470,17 +470,17 @@ export default function DataCleaningWorkspace() {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Name for cleaned dataset (e.g. Clinical Trial V2 Cleaned)"
-                className="w-full px-2.5 py-1.5 bg-[#F7F7F2] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-black"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
               />
             )}
 
             <button
               onClick={handleExecutePipeline}
               disabled={applying || steps.length === 0}
-              className="w-full py-2.5 bg-[#111111] text-white font-extrabold text-xs border border-black shadow-[2px_2px_0px_#FFE500] hover:bg-[#FFE500] hover:text-black transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-full bg-[#0A0A0A] text-white font-semibold text-xs hover:bg-neutral-800 transition-all disabled:opacity-40 flex items-center justify-center gap-2"
             >
-              <Play className="w-4 h-4 text-[#FFE500]" />
-              <span>{applying ? 'EXECUTING PIPELINE...' : 'APPLY PIPELINE NOW'}</span>
+              <Play className="w-4 h-4 text-white" />
+              <span>{applying ? 'Executing Pipeline...' : 'Apply Pipeline Now'}</span>
             </button>
           </div>
         </div>

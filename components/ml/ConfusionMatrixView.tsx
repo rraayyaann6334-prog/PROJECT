@@ -27,28 +27,28 @@ export default function ConfusionMatrixView({ matrix, labels }: ConfusionMatrixV
   const tp = isBinary ? matrix[1]?.[1] ?? 0 : 0;
 
   return (
-    <div className="inline-block bg-white border border-[#111111] p-3 shadow-[2px_2px_0px_#111111]">
-      <div className="text-xs font-bold uppercase tracking-wider text-[#111111] mb-2 flex items-center justify-between">
+    <div className="inline-block bg-white border border-neutral-200 rounded-xl p-4 shadow-xs">
+      <div className="text-xs font-bold uppercase tracking-wider text-[#0A0A0A] mb-3 flex items-center justify-between gap-4">
         <span>CONFUSION MATRIX (ACTUAL VS PREDICTED)</span>
-        <span className="text-[10px] font-mono text-[#777777] font-bold">N = {total} (Holdout)</span>
+        <span className="text-[10px] font-mono text-neutral-500 font-medium">N = {total} (Holdout)</span>
       </div>
 
       <div className="overflow-x-auto">
         <table className="border-collapse text-xs w-full">
           <thead>
             <tr>
-              <th className="p-1.5 text-[10px] font-mono text-[#777777] border-b border-r border-[#111111] bg-[#F7F7F2]">
+              <th className="p-2 text-[10px] font-mono text-neutral-500 border-b border-r border-neutral-200 bg-[#FAFAFA]">
                 ACTUAL ↓ \ PRED →
               </th>
               {labels.map((lbl, idx) => (
                 <th
                   key={idx}
-                  className="p-1.5 font-bold text-center border-b border-[#111111] bg-[#F7F7F2] min-w-[75px]"
+                  className="p-2 font-semibold text-center border-b border-neutral-200 bg-[#FAFAFA] min-w-[75px] text-[#0A0A0A]"
                 >
                   {lbl}
                 </th>
               ))}
-              <th className="p-1.5 font-bold text-center border-b border-[#111111] bg-[#EFEFEA] text-[10px] font-mono">
+              <th className="p-2 font-semibold text-center border-b border-neutral-200 bg-neutral-100 text-[10px] font-mono text-neutral-600">
                 Total
               </th>
             </tr>
@@ -58,7 +58,7 @@ export default function ConfusionMatrixView({ matrix, labels }: ConfusionMatrixV
               const rowSum = matrix[rowIdx]?.reduce((a, b) => a + b, 0) || 1;
               return (
                 <tr key={rowIdx}>
-                  <td className="p-1.5 font-bold border-r border-[#111111] bg-[#F7F7F2] text-left">
+                  <td className="p-2 font-semibold border-r border-neutral-200 bg-[#FAFAFA] text-left text-[#0A0A0A]">
                     {actLabel}
                   </td>
                   {labels.map((predLabel, colIdx) => {
@@ -66,29 +66,30 @@ export default function ConfusionMatrixView({ matrix, labels }: ConfusionMatrixV
                     const isDiagonal = rowIdx === colIdx;
                     const rowFraction = count / rowSum;
                     const overallFraction = total > 0 ? count / total : 0;
+                    const diagShade = Math.max(0.72, Math.min(0.96, count / (maxVal || 1)));
                     const bgStyle = isDiagonal
-                      ? `rgba(39, 201, 138, ${Math.max(0.18, count / (maxVal || 1))})`
+                      ? `rgba(10, 10, 10, ${diagShade.toFixed(2)})`
                       : count > 0
-                      ? `rgba(230, 57, 70, ${Math.max(0.18, count / (maxVal || 1))})`
+                      ? `rgba(115, 115, 115, ${Math.max(0.12, Math.min(0.28, count / (maxVal || 1))).toFixed(2)})`
                       : '#FFFFFF';
 
                     return (
                       <td
                         key={colIdx}
-                        className="p-2 border border-[#DCDCD6] text-center font-mono font-bold"
+                        className="p-2.5 border border-neutral-200 text-center font-mono font-bold"
                         style={{ backgroundColor: bgStyle }}
                       >
-                        <div className="text-sm text-[#111111]">{count}</div>
-                        <div className="text-[9px] text-[#555555]">
+                        <div className={`text-sm ${isDiagonal ? 'text-white' : 'text-[#0A0A0A]'}`}>{count}</div>
+                        <div className={`text-[9px] ${isDiagonal ? 'text-neutral-300' : 'text-neutral-500'}`}>
                           Row: {(rowFraction * 100).toFixed(0)}%
                         </div>
-                        <div className="text-[8px] text-[#888888]">
+                        <div className={`text-[8px] ${isDiagonal ? 'text-neutral-400' : 'text-neutral-400'}`}>
                           Tot: {(overallFraction * 100).toFixed(0)}%
                         </div>
                       </td>
                     );
                   })}
-                  <td className="p-2 border border-[#DCDCD6] text-center font-mono font-bold bg-[#FDFDF9]">
+                  <td className="p-2 border border-neutral-200 text-center font-mono font-bold bg-[#FAFAFA] text-[#0A0A0A]">
                     {rowSum}
                   </td>
                 </tr>
@@ -99,29 +100,29 @@ export default function ConfusionMatrixView({ matrix, labels }: ConfusionMatrixV
       </div>
 
       {isBinary && (
-        <div className="mt-2.5 pt-2 border-t border-[#DCDCD6] grid grid-cols-4 gap-1.5 font-mono text-[9px] text-center">
-          <div className="bg-[#EAFBF3] p-1 border border-[#BCEEDA]">
-            <span className="text-[#1D8354] block font-bold">TP</span>
-            <span className="text-black font-extrabold">{tp}</span>
+        <div className="mt-3 pt-2.5 border-t border-neutral-200 grid grid-cols-4 gap-2 font-mono text-[9px] text-center">
+          <div className="bg-[#0A0A0A] text-white p-1.5 rounded-lg">
+            <span className="text-neutral-300 block font-semibold">TP</span>
+            <span className="text-white font-bold">{tp}</span>
           </div>
-          <div className="bg-[#EAFBF3] p-1 border border-[#BCEEDA]">
-            <span className="text-[#1D8354] block font-bold">TN</span>
-            <span className="text-black font-extrabold">{tn}</span>
+          <div className="bg-neutral-800 text-white p-1.5 rounded-lg">
+            <span className="text-neutral-300 block font-semibold">TN</span>
+            <span className="text-white font-bold">{tn}</span>
           </div>
-          <div className="bg-[#FEECEC] p-1 border border-[#F8C4C4]">
-            <span className="text-[#C5221F] block font-bold">FP</span>
-            <span className="text-black font-extrabold">{fp}</span>
+          <div className="bg-neutral-100 p-1.5 rounded-lg border border-neutral-200">
+            <span className="text-neutral-500 block font-semibold">FP</span>
+            <span className="text-[#0A0A0A] font-bold">{fp}</span>
           </div>
-          <div className="bg-[#FEECEC] p-1 border border-[#F8C4C4]">
-            <span className="text-[#C5221F] block font-bold">FN</span>
-            <span className="text-black font-extrabold">{fn}</span>
+          <div className="bg-neutral-100 p-1.5 rounded-lg border border-neutral-200">
+            <span className="text-neutral-500 block font-semibold">FN</span>
+            <span className="text-[#0A0A0A] font-bold">{fn}</span>
           </div>
         </div>
       )}
 
-      <div className="mt-2 text-[10px] font-mono text-[#666666] flex items-center justify-between">
-        <span className="text-[#27C98A] font-bold">■ Green: Correct classifications</span>
-        <span className="text-[#E63946] font-bold">■ Red: Misclassifications</span>
+      <div className="mt-2.5 text-[10px] font-mono text-neutral-500 flex items-center justify-between">
+        <span className="text-[#0A0A0A] font-semibold">■ Dark Cells: Correct classifications</span>
+        <span className="text-neutral-500 font-medium">■ Light Cells: Misclassifications</span>
       </div>
     </div>
   );

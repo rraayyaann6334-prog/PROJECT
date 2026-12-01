@@ -144,44 +144,122 @@ export function maskApiKey(key: string | undefined): string | null {
 }
 
 /**
- * Reads the configured OpenAI API key securely from environment variables.
+ * Reads active AI provider configuration (Groq primary by default, or OpenAI if explicitly configured).
  */
 export function getOpenAIConfig() {
-  let apiKey = (process.env.OPENAI_API_KEY || '').trim();
-  let baseURL = (process.env.OPENAI_API_BASE_URL || '').trim() || undefined;
-  let model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  let aiProvider = (process.env.AI_PROVIDER || '').trim().toLowerCase();
+  let groqApiKey = (process.env.GROQ_API_KEY || '').trim();
+  let groqModel = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim();
+  let groqBaseURL = (process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').trim();
+
+  let openaiApiKey = (process.env.OPENAI_API_KEY || '').trim();
+  let openaiBaseURL = (process.env.OPENAI_API_BASE_URL || '').trim() || undefined;
+  let openaiModel = (process.env.OPENAI_MODEL || 'gpt-6.2-sol').trim();
 
   // Dynamically load from .env if updated at runtime
   try {
     const envPath = path.join(process.cwd(), '.env');
     if (fs.existsSync(envPath)) {
       const content = fs.readFileSync(envPath, 'utf-8');
-      const match = content.match(/OPENAI_API_KEY=["']?([^"'\r\n]+)["']?/);
-      if (match && match[1]) {
-        apiKey = match[1].trim();
-        process.env.OPENAI_API_KEY = apiKey;
+      const readEnv = (key: string): string | undefined => {
+        const re = new RegExp(`^${key}=["']?([^"'\\r\\n]*)["']?`, 'm');
+        const m = content.match(re);
+        return m ? m[1].trim() : undefined;
+      };
+
+      const envProvider = readEnv('AI_PROVIDER');
+      if (envProvider !== undefined) {
+        aiProvider = envProvider.toLowerCase();
+        process.env.AI_PROVIDER = aiProvider;
       }
-      const modelMatch = content.match(/OPENAI_MODEL=["']?([^"'\r\n]+)["']?/);
-      if (modelMatch && modelMatch[1]) {
-        model = modelMatch[1].trim();
-        process.env.OPENAI_MODEL = model;
+
+      const envGroqKey = readEnv('GROQ_API_KEY');
+      if (envGroqKey !== undefined) {
+        groqApiKey = envGroqKey;
+        process.env.GROQ_API_KEY = groqApiKey;
       }
-      const baseMatch = content.match(/OPENAI_API_BASE_URL=["']?([^"'\r\n]+)["']?/);
-      if (baseMatch && baseMatch[1]) {
-        baseURL = baseMatch[1].trim();
-        process.env.OPENAI_API_BASE_URL = baseURL;
+
+      const envGroqModel = readEnv('GROQ_MODEL');
+      if (envGroqModel) {
+        groqModel = envGroqModel;
+        process.env.GROQ_MODEL = groqModel;
+      }
+
+      const envGroqBase = readEnv('GROQ_BASE_URL');
+      if (envGroqBase) {
+        groqBaseURL = envGroqBase;
+        process.env.GROQ_BASE_URL = groqBaseURL;
+      }
+
+      const envOpenAIKey = readEnv('OPENAI_API_KEY');
+      if (envOpenAIKey !== undefined) {
+        openaiApiKey = envOpenAIKey;
+        process.env.OPENAI_API_KEY = openaiApiKey;
+      }
+
+      const envOpenAIModel = readEnv('OPENAI_MODEL');
+      if (envOpenAIModel) {
+        openaiModel = envOpenAIModel;
+        process.env.OPENAI_MODEL = openaiModel;
+      }
+
+      const envOpenAIBase = readEnv('OPENAI_API_BASE_URL');
+      if (envOpenAIBase) {
+        openaiBaseURL = envOpenAIBase;
+        process.env.OPENAI_API_BASE_URL = openaiBaseURL;
       }
     }
   } catch {}
 
+  const useGroq =
+    aiProvider === 'groq'
+      ? Boolean(groqApiKey)
+      : aiProvider === 'openai'
+      ? false
+      : Boolean(groqApiKey);
+
+  if (useGroq) {
+    return {
+      provider: 'groq' as const,
+      apiKey: groqApiKey,
+      baseURL: groqBaseURL,
+      model: groqModel || 'openai/gpt-oss-120b',
+      hasKey: Boolean(groqApiKey),
+      maskedKey: maskApiKey(groqApiKey),
+      groq: {
+        configured: Boolean(groqApiKey),
+        maskedKey: maskApiKey(groqApiKey),
+        model: groqModel || 'openai/gpt-oss-120b',
+      },
+      openai: {
+        configured: Boolean(openaiApiKey),
+        maskedKey: maskApiKey(openaiApiKey),
+        model: openaiModel || 'gpt-6.2-sol',
+      },
+    };
+  }
+
   return {
-    apiKey,
-    baseURL,
-    model,
-    hasKey: Boolean(apiKey),
-    maskedKey: maskApiKey(apiKey),
+    provider: 'openai' as const,
+    apiKey: openaiApiKey,
+    baseURL: openaiBaseURL,
+    model: openaiModel || 'gpt-6.2-sol',
+    hasKey: Boolean(openaiApiKey),
+    maskedKey: maskApiKey(openaiApiKey),
+    groq: {
+      configured: Boolean(groqApiKey),
+      maskedKey: maskApiKey(groqApiKey),
+      model: groqModel || 'openai/gpt-oss-120b',
+    },
+    openai: {
+      configured: Boolean(openaiApiKey),
+      maskedKey: maskApiKey(openaiApiKey),
+      model: openaiModel || 'gpt-6.2-sol',
+    },
   };
 }
+
+export const getAIConfig = getOpenAIConfig;
 
 /**
  * Check connectivity of Ollama endpoint if running locally.
@@ -358,13 +436,13 @@ export async function queryOpenAI(
   model: string;
   tokensUsed?: number;
 }> {
-  const { apiKey, baseURL, model } = getOpenAIConfig();
+  const { provider, apiKey, baseURL, model } = getOpenAIConfig();
 
   if (!apiKey) {
-    throw new Error('OPENAI_API_KEY_MISSING');
+    throw new Error('AI_API_KEY_MISSING');
   }
 
-  const openai = new OpenAI({
+  const client = new OpenAI({
     apiKey,
     baseURL,
     timeout: 30000,
@@ -373,8 +451,8 @@ export async function queryOpenAI(
 
   const datasetContext = buildDatasetContextPrompt(context);
 
-  const systemPrompt = `You are ResearchMate AI, an expert computational scientist, biostatistician, and Nature/Lancet peer reviewer.
-You are assisting an academic researcher working on project "${context.projectName || 'Research Study'}" in the field of ${context.fieldOfStudy || 'Science'}.
+  const systemPrompt = `You are ResearchMate AI (${provider.toUpperCase()}), an expert computational scientist, biostatistician, and peer reviewer.
+You are assisting a researcher working on project "${context.projectName || 'Research Study'}" in the field of ${context.fieldOfStudy || 'Science'}.
 
 SCIENTIFIC BEHAVIORAL PROTOCOLS:
 1. Ground your answers in the actual dataset parameters, variables, statistical test results, and machine-learning metrics provided below.
@@ -406,7 +484,7 @@ ${datasetContext}`;
   // Append latest user message
   messages.push({ role: 'user', content: userQuery });
 
-  const completion = await openai.chat.completions.create({
+  const completion = await client.chat.completions.create({
     model,
     messages,
     temperature: 0.2,
@@ -418,7 +496,7 @@ ${datasetContext}`;
 
   return {
     text: responseText,
-    provider: 'openai',
+    provider,
     model,
     tokensUsed,
   };

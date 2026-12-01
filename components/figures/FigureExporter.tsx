@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { FileCode, Image, FileText, Check } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { serializeSvgElement, svgElementToPngDataUrl } from '@/lib/svg-export-utils';
 
 interface FigureExporterProps {
   svgRef: React.RefObject<SVGSVGElement | null>;
@@ -114,16 +115,7 @@ export default function FigureExporter({ svgRef, figureTitle = 'figure' }: Figur
   const exportSVG = () => {
     if (!svgRef.current) return;
     setDownloading('svg');
-    const svgElement = svgRef.current;
-    const serializer = new XMLSerializer();
-    let source = serializer.serializeToString(svgElement);
-
-    if (!source.match(/^<svg[^>]+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)) {
-      source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
-    }
-    if (!source.match(/^<svg[^>]+xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink"/)) {
-      source = source.replace(/^<svg/, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
-    }
+    const source = serializeSvgElement(svgRef.current);
 
     const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -137,45 +129,23 @@ export default function FigureExporter({ svgRef, figureTitle = 'figure' }: Figur
     setTimeout(() => setDownloading(null), 1000);
   };
 
-  // 2. Export Raster PNG
-  const exportPNG = (dpi = 300) => {
+  // 2. Export High-DPI Raster PNG
+  const exportPNG = async (dpi = 300) => {
     if (!svgRef.current) return;
     setDownloading(`png-${dpi}`);
-
-    const svg = svgRef.current;
-    const serializer = new XMLSerializer();
-    const svgStr = serializer.serializeToString(svg);
-
-    const scaleFactor = dpi / 96;
-    const width = (svg.clientWidth || 600) * scaleFactor;
-    const height = (svg.clientHeight || 420) * scaleFactor;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, width, height);
-
-    const img = new window.Image();
-    const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
-
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0, width, height);
-      URL.revokeObjectURL(url);
-      const pngUrl = canvas.toDataURL('image/png');
+    try {
+      const { dataUrl } = await svgElementToPngDataUrl(svgRef.current, dpi / 96);
       const link = document.createElement('a');
-      link.href = pngUrl;
+      link.href = dataUrl;
       link.download = getCleanFileName('png');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    } catch (err) {
+      console.error('PNG export error:', err);
+    } finally {
       setTimeout(() => setDownloading(null), 1000);
-    };
-    img.src = url;
+    }
   };
 
   // 3. Export Native TIFF (Publication Standard 300 DPI)
@@ -281,27 +251,27 @@ export default function FigureExporter({ svgRef, figureTitle = 'figure' }: Figur
       {/* SVG Download */}
       <button
         onClick={exportSVG}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-white text-[#111111] text-xs font-bold border border-[#111111] shadow-[2px_2px_0px_#111111] hover:bg-[#FFE500] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all"
+        className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A0A0A] text-xs font-semibold border border-neutral-300 hover:border-[#0A0A0A] transition-all"
         title="Download lossless vector SVG for direct journal submission"
       >
         {downloading === 'svg' ? (
-          <Check className="w-3.5 h-3.5 text-[#27C98A]" />
+          <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
         ) : (
-          <FileCode className="w-3.5 h-3.5 text-[#111111]" />
+          <FileCode className="w-3.5 h-3.5 text-[#0A0A0A]" />
         )}
-        <span>VECTOR SVG</span>
+        <span>Vector SVG</span>
       </button>
 
       {/* 300 DPI PNG */}
       <button
         onClick={() => exportPNG(300)}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-white text-[#111111] text-xs font-bold border border-[#111111] shadow-[2px_2px_0px_#111111] hover:bg-[#FFE500] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all"
+        className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A0A0A] text-xs font-semibold border border-neutral-300 hover:border-[#0A0A0A] transition-all"
         title="Export publication raster 300 DPI PNG"
       >
         {downloading === 'png-300' ? (
-          <Check className="w-3.5 h-3.5 text-[#27C98A]" />
+          <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
         ) : (
-          <Image className="w-3.5 h-3.5 text-[#111111]" />
+          <Image className="w-3.5 h-3.5 text-[#0A0A0A]" />
         )}
         <span>PNG (300 DPI)</span>
       </button>
@@ -309,13 +279,13 @@ export default function FigureExporter({ svgRef, figureTitle = 'figure' }: Figur
       {/* TIFF Export */}
       <button
         onClick={() => exportTIFF(300)}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-white text-[#111111] text-xs font-bold border border-[#111111] shadow-[2px_2px_0px_#111111] hover:bg-[#FFE500] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all font-mono"
+        className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A0A0A] text-xs font-semibold border border-neutral-300 hover:border-[#0A0A0A] transition-all font-mono"
         title="Export publication standard 300 DPI uncompressed TIFF"
       >
         {downloading === 'tiff' ? (
-          <Check className="w-3.5 h-3.5 text-[#27C98A]" />
+          <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
         ) : (
-          <Image className="w-3.5 h-3.5 text-[#111111]" />
+          <Image className="w-3.5 h-3.5 text-[#0A0A0A]" />
         )}
         <span>TIFF (300 DPI)</span>
       </button>
@@ -323,15 +293,15 @@ export default function FigureExporter({ svgRef, figureTitle = 'figure' }: Figur
       {/* PDF Export */}
       <button
         onClick={exportPDF}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#111111] text-white text-xs font-bold border border-[#111111] shadow-[2px_2px_0px_#FFE500] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all"
+        className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#262626] text-white text-xs font-semibold hover:bg-[#0A0A0A] transition-all"
         title="Generate publication PDF figure page"
       >
         {downloading === 'pdf' ? (
-          <Check className="w-3.5 h-3.5 text-[#27C98A]" />
+          <Check className="w-3.5 h-3.5 text-white" />
         ) : (
-          <FileText className="w-3.5 h-3.5 text-[#FFE500]" />
+          <FileText className="w-3.5 h-3.5 text-white" />
         )}
-        <span>EXPORT PDF</span>
+        <span>Export PDF</span>
       </button>
     </div>
   );

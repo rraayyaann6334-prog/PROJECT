@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma, { ensureProjectExists } from '@/lib/db';
+import { formatAuthorAffiliations, normalizeAuthorList } from '@/lib/author-utils';
 
 export async function GET(req: NextRequest) {
   try {
@@ -23,8 +24,9 @@ export async function POST(req: NextRequest) {
     const {
       projectId,
       title,
-      authors = 'ResearchMate Investigator',
-      affiliation = 'Local Computational Research Lab',
+      authors,
+      affiliation,
+      authorsJson,
       abstract = '',
       sections = [],
       targetJournal = 'Nature',
@@ -39,12 +41,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
+    const projectRecord = await prisma.project.findUnique({
+      where: { id: projectId },
+      include: { authors: { orderBy: { sortOrder: 'asc' } } },
+    });
+
+    const structured =
+      Array.isArray(authorsJson) && authorsJson.length > 0
+        ? normalizeAuthorList(authorsJson)
+        : normalizeAuthorList(projectRecord?.authors || []);
+    const formatted = formatAuthorAffiliations(structured, {
+      showEmail: projectRecord?.showAuthorEmail ?? true,
+    });
+
+    const finalAuthors = authors !== undefined ? String(authors) : formatted.plainAuthorsText;
+    const finalAffiliation =
+      affiliation !== undefined ? String(affiliation) : formatted.plainAffiliationsText;
+
     const report = await prisma.researchReport.create({
       data: {
         projectId,
         title,
-        authors,
-        affiliation,
+        authors: finalAuthors,
+        affiliation: finalAffiliation,
+        authorsJson: JSON.stringify(structured),
         abstract,
         sections: JSON.stringify(sections),
         targetJournal,

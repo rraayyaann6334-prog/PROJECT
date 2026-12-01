@@ -4,6 +4,15 @@ import path from 'path';
 import prisma from '@/lib/db';
 import { getOpenAIConfig } from '@/lib/scientific-inference';
 
+function upsertEnvVar(envContent: string, key: string, value: string): string {
+  const re = new RegExp(`^${key}=.*$`, 'gm');
+  const line = `${key}="${value}"`;
+  if (re.test(envContent)) {
+    return envContent.replace(re, line);
+  }
+  return `${envContent.trim()}\n${line}`;
+}
+
 export async function GET(req: NextRequest) {
   try {
     let settings = await prisma.systemSettings.findUnique({
@@ -24,16 +33,14 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const openAiConfig = getOpenAIConfig();
+    const aiConfig = getOpenAIConfig();
 
     return NextResponse.json({
       ...settings,
       pinHash: settings.pinHash ? '******' : null,
-      openai: {
-        configured: openAiConfig.hasKey,
-        maskedKey: openAiConfig.maskedKey,
-        model: openAiConfig.model,
-      },
+      aiProvider: aiConfig.provider,
+      groq: aiConfig.groq,
+      openai: aiConfig.openai,
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -51,32 +58,52 @@ export async function PUT(req: NextRequest) {
       localPinProtected,
       pinCode,
       autoSaveIntervalSec,
+      aiProvider,
+      groqApiKey,
+      groqModel,
       openaiApiKey,
       openaiModel,
     } = body;
 
-    // Handle OpenAI API key persistence in .env
-    if (openaiApiKey !== undefined || openaiModel !== undefined) {
+    if (
+      aiProvider !== undefined ||
+      groqApiKey !== undefined ||
+      groqModel !== undefined ||
+      openaiApiKey !== undefined ||
+      openaiModel !== undefined
+    ) {
       try {
         const envPath = path.join(process.cwd(), '.env');
         let envContent = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf-8') : '';
 
+        if (aiProvider !== undefined) {
+          const val = String(aiProvider).trim().toLowerCase();
+          process.env.AI_PROVIDER = val;
+          envContent = upsertEnvVar(envContent, 'AI_PROVIDER', val);
+        }
+
+        if (groqApiKey !== undefined) {
+          const val = String(groqApiKey).trim();
+          process.env.GROQ_API_KEY = val;
+          envContent = upsertEnvVar(envContent, 'GROQ_API_KEY', val);
+        }
+
+        if (groqModel !== undefined) {
+          const val = String(groqModel).trim();
+          process.env.GROQ_MODEL = val;
+          envContent = upsertEnvVar(envContent, 'GROQ_MODEL', val);
+        }
+
         if (openaiApiKey !== undefined) {
-          process.env.OPENAI_API_KEY = openaiApiKey.trim();
-          if (envContent.includes('OPENAI_API_KEY=')) {
-            envContent = envContent.replace(/OPENAI_API_KEY=.*/g, `OPENAI_API_KEY="${openaiApiKey.trim()}"`);
-          } else {
-            envContent += `\nOPENAI_API_KEY="${openaiApiKey.trim()}"`;
-          }
+          const val = String(openaiApiKey).trim();
+          process.env.OPENAI_API_KEY = val;
+          envContent = upsertEnvVar(envContent, 'OPENAI_API_KEY', val);
         }
 
         if (openaiModel !== undefined) {
-          process.env.OPENAI_MODEL = openaiModel.trim();
-          if (envContent.includes('OPENAI_MODEL=')) {
-            envContent = envContent.replace(/OPENAI_MODEL=.*/g, `OPENAI_MODEL="${openaiModel.trim()}"`);
-          } else {
-            envContent += `\nOPENAI_MODEL="${openaiModel.trim()}"`;
-          }
+          const val = String(openaiModel).trim();
+          process.env.OPENAI_MODEL = val;
+          envContent = upsertEnvVar(envContent, 'OPENAI_MODEL', val);
         }
 
         fs.writeFileSync(envPath, envContent.trim() + '\n', 'utf-8');
@@ -115,19 +142,16 @@ export async function PUT(req: NextRequest) {
       },
     });
 
-    const openAiConfig = getOpenAIConfig();
+    const aiConfig = getOpenAIConfig();
 
     return NextResponse.json({
       ...updated,
       pinHash: updated.pinHash ? '******' : null,
-      openai: {
-        configured: openAiConfig.hasKey,
-        maskedKey: openAiConfig.maskedKey,
-        model: openAiConfig.model,
-      },
+      aiProvider: aiConfig.provider,
+      groq: aiConfig.groq,
+      openai: aiConfig.openai,
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
-

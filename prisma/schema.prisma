@@ -10,21 +10,46 @@ datasource db {
 }
 
 model Project {
-  id            String    @id @default(uuid())
-  title         String
-  description   String?
-  fieldOfStudy  String    @default("General Science")
-  targetJournal String    @default("Nature")
-  tags          String    @default("[]") // JSON string array
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id              String    @id @default(uuid())
+  title           String
+  description     String?
+  fieldOfStudy    String    @default("General Science")
+  targetJournal   String    @default("Nature")
+  tags            String    @default("[]") // JSON string array
+  showAuthorEmail Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  datasets      Dataset[]
-  analyses      StatisticalAnalysis[]
-  figures       ScientificFigure[]
-  mlModels      MlModel[]
-  reports       ResearchReport[]
-  auditLogs     AuditLog[]
+  authors         ProjectAuthor[]
+  datasets        Dataset[]
+  analyses        StatisticalAnalysis[]
+  figures         ScientificFigure[]
+  mlModels        MlModel[]
+  reports         ResearchReport[]
+  auditLogs       AuditLog[]
+  documents       Document[]
+  conversations   AiConversation[]
+}
+
+model ProjectAuthor {
+  id              String   @id @default(uuid())
+  projectId       String
+  fullName        String
+  department      String
+  institution     String   @default("")
+  academicDegree  String   @default("")
+  designation     String   @default("")
+  email           String   @default("")
+  affiliation     String   @default("")
+  country         String   @default("")
+  isCorresponding Boolean  @default(false)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
 }
 
 model Dataset {
@@ -72,13 +97,18 @@ model ScientificFigure {
   id               String    @id @default(uuid())
   projectId        String
   datasetId        String?
+  mlModelId        String?
   title            String
-  chartType        String    // scatter_regression, box_jitter, violin, grouped_bar_error, heatmap_corr, volcano, pca_biplot, histogram_kde
+  caption          String?
+  chartType        String    // scatter_regression, box_jitter, grouped_bar_error, bar, violin, histogram_kde, line_graph, roc_curve, confusion_matrix, pca_plot, heatmap_corr, heatmap, volcano, kaplan_meier, forest_plot
   journalPreset    String    @default("nature") // nature, science, cell, ieee, lancet, minimal_academic
-  colorPalette     String    @default("viridis") // viridis, cividis, magma, plasma, set1, grayscale
+  colorPalette     String    @default("viridis") // viridis, cividis, magma, plasma, nature_classic, science_classic, researchmate_brutalist, grayscale
   columnMappings   String    @default("{}") // JSON object
-  figureConfig     String    @default("{}") // JSON object (DPI, labels, units, dimensions, brackets)
-  svgContent       String?   // Raw vector SVG
+  figureConfig     String    @default("{}") // JSON object (DPI, labels, units, dimensions, brackets, mlDataRef)
+  statisticsJson   String    @default("{}") // JSON object (calculated statistics, p-values, R2, AUC, PCA variance, etc.)
+  validationJson   String    @default("{}") // JSON object (validation status & consistency check summary)
+  rendererVersion  String    @default("2.0.0")
+  svgContent       String?   // Exact saved vector SVG from shared renderer
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -109,8 +139,9 @@ model ResearchReport {
   id               String    @id @default(uuid())
   projectId        String
   title            String
-  authors          String    @default("ResearchMate Investigator")
-  affiliation      String    @default("Local Research Laboratory")
+  authors          String    @default("")
+  affiliation      String    @default("")
+  authorsJson      String    @default("[]")
   abstract         String?
   sections         String    @default("[]") // JSON array of sections
   targetJournal    String    @default("Nature")
@@ -142,4 +173,80 @@ model AuditLog {
   timestamp  DateTime  @default(now())
 
   project    Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id             String          @id @default(uuid())
+  projectId      String?
+  conversationId String?
+  filename       String
+  fileType       String
+  fileSizeBytes  Int             @default(0)
+  pageCount      Int             @default(1)
+  summary        String?
+  metadataJson   String          @default("{}")
+  createdAt      DateTime        @default(now())
+
+  project        Project?        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chunks         DocumentChunk[]
+
+  @@index([projectId])
+  @@index([conversationId])
+}
+
+model DocumentChunk {
+  id           String   @id @default(uuid())
+  documentId   String
+  projectId    String?
+  chunkIndex   Int      @default(0)
+  pageNumber   Int?
+  sheetName    String?
+  sectionTitle String?
+  rowRange     String?
+  tableIndex   Int?
+  content      String
+  keywords     String   @default("")
+  vectorJson   String?
+
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([documentId])
+}
+
+model AiConversation {
+  id             String      @id @default(uuid())
+  title          String      @default("New Research Chat")
+  mode           String      @default("researchmate")
+  projectId      String?
+  datasetId      String?
+  model          String      @default("gpt-6.2-sol")
+  lastResponseId String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  project        Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  messages       AiMessage[]
+
+  @@index([projectId])
+  @@index([updatedAt])
+}
+
+model AiMessage {
+  id               String         @id @default(uuid())
+  conversationId   String
+  role             String
+  content          String
+  model            String?
+  provider         String?
+  mode             String?
+  routeUsed        String?
+  sourcesJson      String         @default("[]")
+  toolCallsJson    String         @default("[]")
+  documentRefsJson String         @default("[]")
+  createdAt        DateTime       @default(now())
+
+  conversation     AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
 }

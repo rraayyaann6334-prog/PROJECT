@@ -4,7 +4,7 @@ import { checkOllamaStatus, getOpenAIConfig } from '@/lib/scientific-inference';
 
 export async function GET(req: NextRequest) {
   try {
-    const openAiConfig = getOpenAIConfig();
+    const aiConfig = getOpenAIConfig();
 
     let ollamaEndpoint = 'http://localhost:11434';
     let defaultOllamaModel = 'llama3';
@@ -25,18 +25,36 @@ export async function GET(req: NextRequest) {
 
     // Determine current primary AI provider
     let primaryProvider = 'offline_scientific_engine';
-    if (openAiConfig.hasKey) {
-      primaryProvider = 'openai';
+    if (aiConfig.hasKey) {
+      primaryProvider = aiConfig.provider;
     } else if (ollamaStatus.online) {
       primaryProvider = 'local_ollama';
     }
 
     return NextResponse.json({
       primaryProvider,
+      active: {
+        provider: aiConfig.provider,
+        configured: aiConfig.hasKey,
+        maskedKey: aiConfig.maskedKey,
+        model: aiConfig.model,
+        webSearchSupported: true,
+        reasoningEffort: 'medium',
+      },
+      groq: {
+        configured: aiConfig.groq.configured,
+        maskedKey: aiConfig.groq.maskedKey,
+        model: aiConfig.groq.model,
+        webSearchSupported: true,
+        availableModels: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
+      },
       openai: {
-        configured: openAiConfig.hasKey,
-        maskedKey: openAiConfig.maskedKey,
-        model: openAiConfig.model,
+        configured: aiConfig.provider === 'groq' ? aiConfig.groq.configured : aiConfig.openai.configured,
+        maskedKey: aiConfig.provider === 'groq' ? aiConfig.groq.maskedKey : aiConfig.openai.maskedKey,
+        model: aiConfig.model,
+        responsesApi: true,
+        webSearchSupported: true,
+        reasoningEffort: 'medium',
       },
       ollama: {
         online: ollamaStatus.online,
@@ -46,7 +64,12 @@ export async function GET(req: NextRequest) {
       },
       offlineEngine: {
         ready: true,
-        features: ['Dataset Exploration', 'Hypothesis Generation', 'Statistical APA Interpretation', 'ML Benchmarking', 'LaTeX Synthesis'],
+        features: [
+          'Hybrid Document Search (PDF/DOCX/XLSX/CSV)',
+          'Deterministic Statistical Engine',
+          'ML Evaluation & Confusion Matrices',
+          'Persistent Conversation Memory',
+        ],
       },
     });
   } catch (error: any) {

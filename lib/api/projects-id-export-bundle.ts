@@ -11,6 +11,9 @@ export async function GET(
     const project = await prisma.project.findUnique({
       where: { id },
       include: {
+        authors: {
+          orderBy: { sortOrder: 'asc' },
+        },
         datasets: true,
         analyses: true,
         figures: true,

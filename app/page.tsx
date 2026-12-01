@@ -1,216 +1,445 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  ShieldCheck,
-  Cpu,
+  ArrowDown,
   BarChart3,
-  HardDrive,
+  Cpu,
   FileText,
-  Sparkles,
+  Database,
   Layers,
-  FlaskConical,
-  CheckCircle2,
-  Lock,
+  Sparkles,
+  Check,
+  Menu,
+  X,
 } from 'lucide-react';
+import MonochromeScientificBackdrop from '@/components/home/MonochromeScientificBackdrop';
+import FloatingAnalyticsPreview from '@/components/home/FloatingAnalyticsPreview';
+
+function useScrollReveal() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, visible };
+}
 
 export default function LandingPage() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const pillarsReveal = useScrollReveal();
+  const architectureReveal = useScrollReveal();
+
+  const navItems = [
+    { href: '/dashboard', label: 'Dashboard' },
+    { href: '/projects', label: 'Projects' },
+    { href: '/ai', label: 'AI Assistant' },
+    { href: '/storage', label: 'Storage' },
+    { href: '/settings', label: 'Settings' },
+  ];
+
+  const bottomStripFeatures = [
+    {
+      num: '01',
+      title: 'Statistical Analysis',
+      subtitle: 'Rigorous & reproducible.',
+      icon: BarChart3,
+      href: '/projects',
+    },
+    {
+      num: '02',
+      title: 'Machine Learning',
+      subtitle: 'Model, evaluate & compare.',
+      icon: Cpu,
+      href: '/dashboard',
+    },
+    {
+      num: '03',
+      title: 'Scientific Reports',
+      subtitle: 'Journal-ready output.',
+      icon: FileText,
+      href: '/projects',
+    },
+  ];
+
+  const coreCapabilities = [
+    {
+      num: '01',
+      title: 'Tabular Processing & Cleaning',
+      description:
+        'Automatic schema profiling, numerical and categorical detection, deterministic missing-value imputation, IQR outlier filtering, and dataset lineage tracking.',
+      icon: Database,
+      href: '/projects',
+    },
+    {
+      num: '02',
+      title: 'Statistical Testing Suite',
+      description:
+        'Welch’s t-test, Paired t-test, One-Way ANOVA with Tukey HSD, Mann-Whitney U, Pearson/Spearman correlation, Chi-square, and OLS regression with APA reporting.',
+      icon: BarChart3,
+      href: '/projects',
+    },
+    {
+      num: '03',
+      title: 'Publication Figure Studio',
+      description:
+        'Nature, Science, Cell, and IEEE column-compliant vector SVG charts with p-value brackets, error bars, PCA scatters, heatmaps, and 300 DPI PDF/PNG exports.',
+      icon: Layers,
+      href: '/projects',
+    },
+    {
+      num: '04',
+      title: 'Machine Learning & AI Research Lab',
+      description:
+        'Leakage-free stratified holdout training, ROC-AUC curves, confusion matrices, cross-validation, multi-format manuscript export (PDF, DOCX, HTML), and AI synthesis.',
+      icon: Sparkles,
+      href: '/ai',
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#FFE500] text-[#111111] flex flex-col font-sans selection:bg-[#111111] selection:text-[#FFE500]">
-      {/* Top Banner */}
-      <header className="border-b-2 border-[#111111] bg-[#111111] text-white py-2 px-4 sm:px-8 flex items-center justify-between text-xs font-mono">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 text-[#27C98A] font-bold">
-            <span className="w-2 h-2 rounded-full bg-[#27C98A] animate-pulse" />
-            LOCAL HARDWARE RUNTIME
-          </span>
-          <span className="text-neutral-500 hidden sm:inline">|</span>
-          <span className="text-neutral-300 hidden sm:inline">NO CLOUD TRANSMISSION</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="text-neutral-400">RESEARCH PLATFORM V1.0</span>
-          <Link
-            href="/dashboard"
-            className="px-2.5 py-0.5 bg-[#FFE500] text-[#111111] font-bold text-[11px] border border-black shadow-[1px_1px_0px_#FFFFFF]"
-          >
-            ENTER WORKSPACE →
-          </Link>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-8 py-12 md:py-20 flex flex-col justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Main Hero Copy */}
-          <div className="lg:col-span-8 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#111111] text-[#FFE500] text-xs font-mono font-bold border border-black shadow-[3px_3px_0px_#FFFFFF]">
-              <FlaskConical className="w-3.5 h-3.5 text-[#27C98A]" />
-              <span>OFFLINE-FIRST SCIENTIFIC INTELLIGENCE</span>
+    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex flex-col font-sans selection:bg-[#0A0A0A] selection:text-white scroll-smooth">
+      {/* Minimal Luxury Navigation */}
+      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-neutral-200/80">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-6">
+          <Link href="/" className="flex items-center gap-3 group shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#0A0A0A] text-white font-bold text-xs tracking-wider flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
+              RM
             </div>
-
-            <h1 className="text-5xl sm:text-6xl md:text-7xl font-black tracking-tight leading-[0.95] text-[#111111] uppercase">
-              RESEARCH<span className="underline decoration-4 underline-offset-4">MATE</span>
-            </h1>
-
-            <p className="text-lg sm:text-xl font-medium text-[#111111] max-w-2xl leading-relaxed">
-              Local AI-powered scientific figure generation, rigorous statistical analysis, machine-learning benchmarks, and publication-ready reporting. <strong className="font-bold">100% on your personal machine. Zero cloud storage. Zero external data leaks.</strong>
-            </p>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center gap-4 pt-4">
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-2 px-6 py-3.5 bg-[#111111] text-white text-sm font-black border-2 border-[#111111] shadow-[4px_4px_0px_#FFFFFF] hover:bg-[#222222] hover:translate-x-[-2px] hover:translate-y-[-2px] transition-all"
-              >
-                <span>OPEN DASHBOARD</span>
-                <ArrowRight className="w-4 h-4 text-[#FFE500]" />
-              </Link>
-              <Link
-                href="/projects/new"
-                className="flex items-center gap-2 px-6 py-3.5 bg-white text-[#111111] text-sm font-black border-2 border-[#111111] shadow-[4px_4px_0px_#111111] hover:bg-[#F7F7F2] hover:translate-x-[-2px] hover:translate-y-[-2px] transition-all"
-              >
-                <span>NEW RESEARCH PROJECT</span>
-              </Link>
-            </div>
-
-            {/* Hardware badge list */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-6 border-t-2 border-[#111111]">
-              <div className="flex items-center gap-2 text-xs font-mono font-bold">
-                <CheckCircle2 className="w-4 h-4 text-[#111111]" />
-                <span>SQLite Embedded DB</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-mono font-bold">
-                <CheckCircle2 className="w-4 h-4 text-[#111111]" />
-                <span>Nature/Science Presets</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-mono font-bold">
-                <CheckCircle2 className="w-4 h-4 text-[#111111]" />
-                <span>Local Ollama + Heuristics</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Hero Brutalist Specs Card */}
-          <div className="lg:col-span-4 bg-[#111111] text-white border-2 border-black p-6 shadow-[6px_6px_0px_#FFFFFF] space-y-4">
-            <div className="flex items-center justify-between border-b border-neutral-700 pb-3">
-              <span className="text-xs font-mono text-[#FFE500] font-bold">SYSTEM INTEGRITY</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 bg-[#27C98A] text-black font-bold">
-                STANDALONE
+            <div className="flex items-baseline gap-2">
+              <span className="font-bold tracking-tight text-[#0A0A0A] text-base">
+                ResearchMate
+              </span>
+              <span className="hidden sm:inline text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+                SCIENTIFIC SUITE
               </span>
             </div>
+          </Link>
 
-            <div className="space-y-3 font-mono text-xs">
-              <div className="flex justify-between border-b border-neutral-800 pb-1.5">
-                <span className="text-neutral-400">Database</span>
-                <span className="text-white font-bold">Local SQLite + Prisma</span>
+          <nav className="hidden md:flex items-center gap-9">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-xs font-medium tracking-wide text-neutral-600 hover:text-[#0A0A0A] transition-colors relative py-1 after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[1px] after:bg-[#0A0A0A] hover:after:w-full after:transition-all after:duration-300"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="hidden md:flex items-center gap-3 shrink-0">
+            <Link
+              href="/dashboard"
+              className="px-4 py-2 rounded-full text-xs font-medium text-neutral-700 hover:text-[#0A0A0A] hover:bg-neutral-100 transition-colors"
+            >
+              Workspace
+            </Link>
+            <Link
+              href="/projects/new"
+              className="px-5 py-2 rounded-full bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 transition-all shadow-[0_6px_20px_-6px_rgba(0,0,0,0.3)] hover:-translate-y-0.5"
+            >
+              Create Project
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="md:hidden p-2 rounded-lg border border-neutral-200 text-[#0A0A0A]"
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+        </div>
+
+        {/* Mobile Nav Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-neutral-200 bg-white px-6 py-4 space-y-3">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm font-medium text-neutral-700 hover:text-[#0A0A0A] py-1"
+              >
+                {item.label}
+              </Link>
+            ))}
+            <div className="pt-2 flex flex-wrap gap-2">
+              <Link
+                href="/projects/new"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-5 py-2.5 rounded-full bg-[#0A0A0A] text-white text-xs font-semibold"
+              >
+                Create Project
+              </Link>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Main Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#FAFAFA] to-[#F5F5F5] border-b border-neutral-200">
+        <MonochromeScientificBackdrop />
+
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 pt-14 pb-20 lg:pt-24 lg:pb-28">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+            {/* Left Copy & Rounded Black CTAs */}
+            <div className="lg:col-span-5 space-y-7">
+              <div className="animate-rm-fade-up inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-neutral-200 shadow-xs text-[11px] font-mono uppercase tracking-widest text-neutral-600">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0A0A0A]" />
+                <span>Computational Research Architecture</span>
               </div>
-              <div className="flex justify-between border-b border-neutral-800 pb-1.5">
-                <span className="text-neutral-400">File Storage</span>
-                <span className="text-white font-bold">Local PC Filesystem</span>
+
+              <h1 className="animate-rm-fade-up-1 text-5xl sm:text-6xl xl:text-[4.4rem] font-extrabold tracking-[-0.04em] leading-[0.98] text-[#0A0A0A]">
+                From Data to Publication.
+              </h1>
+
+              <p className="animate-rm-fade-up-2 text-base sm:text-lg text-neutral-600 leading-relaxed max-w-xl font-normal">
+                A unified scientific platform for statistical analysis, machine learning, figure generation and publication-ready research reports.
+              </p>
+
+              {/* Black Rounded CTA Buttons */}
+              <div className="animate-rm-fade-up-3 flex flex-wrap items-center gap-3.5 pt-1">
+                <Link
+                  href="/projects/new"
+                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#0A0A0A] text-white text-sm font-semibold tracking-tight shadow-[0_14px_30px_-10px_rgba(0,0,0,0.4)] hover:bg-neutral-800 hover:-translate-y-0.5 transition-all duration-300"
+                >
+                  <span>Create Project</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+
+                <a
+                  href="#features"
+                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#262626] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-10px_rgba(0,0,0,0.3)] hover:bg-[#0A0A0A] hover:-translate-y-0.5 transition-all duration-300"
+                >
+                  <span>Explore Features</span>
+                  <ArrowDown className="w-4 h-4 text-neutral-300" />
+                </a>
               </div>
-              <div className="flex justify-between border-b border-neutral-800 pb-1.5">
-                <span className="text-neutral-400">Cloud Transmission</span>
-                <span className="text-[#27C98A] font-bold">0.00 KB (Zero)</span>
-              </div>
-              <div className="flex justify-between border-b border-neutral-800 pb-1.5">
-                <span className="text-neutral-400">Vector Rendering</span>
-                <span className="text-white font-bold">SVG + 300/600 DPI</span>
-              </div>
-              <div className="flex justify-between pb-1.5">
-                <span className="text-neutral-400">Host Address</span>
-                <span className="text-[#FFE500] font-bold">http://localhost:3000</span>
+
+              {/* Subtle Specification Footnote */}
+              <div className="animate-rm-fade-up-3 pt-4 border-t border-neutral-200/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-mono text-neutral-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
+                  SQLite Local Vault
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
+                  Nature / Science / IEEE
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
+                  PDF, DOCX &amp; Vector SVG
+                </span>
               </div>
             </div>
 
-            <div className="pt-2">
-              <div className="p-3 bg-[#1e1e1e] border border-neutral-700 text-[11px] leading-relaxed text-neutral-300">
-                &ldquo;Designed strictly for researchers requiring sovereign compute and zero third-party cloud data transmission.&rdquo;
-              </div>
+            {/* Right Floating Scientific Analytics Dashboard Preview */}
+            <div className="lg:col-span-7 animate-rm-fade-up-2 lg:pl-4 pb-6 lg:pb-8">
+              <FloatingAnalyticsPreview />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Feature Strip */}
+        <div className="relative z-10 border-t border-neutral-200 bg-white/85 backdrop-blur-sm">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-neutral-200">
+              {bottomStripFeatures.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.num}
+                    href={item.href}
+                    className="group py-6 md:px-8 first:md:pl-0 last:md:pr-0 flex items-start justify-between gap-4 hover:bg-neutral-50/70 transition-colors"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center shrink-0 group-hover:bg-[#0A0A0A] group-hover:border-[#0A0A0A] transition-colors duration-300">
+                        <Icon className="w-4 h-4 text-[#0A0A0A] group-hover:text-white transition-colors duration-300" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-mono text-neutral-400">
+                            {item.num}
+                          </span>
+                          <h2 className="text-sm font-bold text-[#0A0A0A] tracking-tight">
+                            {item.title}
+                          </h2>
+                        </div>
+                        <p className="text-xs text-neutral-500 mt-1">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-neutral-300 group-hover:text-[#0A0A0A] group-hover:translate-x-1 transition-all mt-1 shrink-0" />
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4 Architectural Pillars Grid */}
-      <section className="bg-white border-t-2 border-[#111111] py-12 px-4 sm:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-8">
-            <h2 className="text-2xl sm:text-3xl font-black uppercase text-[#111111] tracking-tight">
-              Four Core Research Pillars
-            </h2>
-            <p className="text-sm font-mono text-neutral-600 mt-1">
-              End-to-end scientific methodology from raw tabular ingest to high-impact journal figures.
+      {/* Core Scientific Capabilities Section (#features) */}
+      <section
+        id="features"
+        ref={pillarsReveal.ref}
+        className={`bg-white py-20 px-5 sm:px-8 lg:px-10 transition-all duration-700 ${
+          pillarsReveal.visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto space-y-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200 pb-6">
+            <div className="space-y-2">
+              <div className="text-[11px] font-mono uppercase tracking-widest text-neutral-400">
+                PLATFORM ARCHITECTURE
+              </div>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A0A0A]">
+                Engineered for Empirical Rigor.
+              </h2>
+            </div>
+            <p className="text-sm text-neutral-500 max-w-md leading-relaxed">
+              Every statistical test, holdout classification metric, vector graphic, and manuscript export traces directly to your verified project dataset.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Pillar 1 */}
-            <div className="bg-[#F7F7F2] border-2 border-[#111111] p-5 shadow-[4px_4px_0px_#111111] space-y-3">
-              <div className="w-10 h-10 bg-[#FFE500] border border-black flex items-center justify-center font-bold">
-                01
-              </div>
-              <h3 className="font-extrabold text-base text-[#111111] uppercase">
-                Tabular Processing & Cleaning
-              </h3>
-              <p className="text-xs text-neutral-700 leading-relaxed">
-                Automatic column type inference (numerical, categorical, binary, date), missing value imputation, IQR outlier detection, and data quality scoring.
-              </p>
-            </div>
+            {coreCapabilities.map((cap) => {
+              const Icon = cap.icon;
+              return (
+                <Link
+                  key={cap.num}
+                  href={cap.href}
+                  className="group rounded-2xl bg-[#FAFAFA] border border-neutral-200 p-6 flex flex-col justify-between gap-6 hover:bg-white hover:border-[#0A0A0A] hover:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.14)] hover:-translate-y-1 transition-all duration-300"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="w-10 h-10 rounded-xl bg-white border border-neutral-200 flex items-center justify-center group-hover:bg-[#0A0A0A] group-hover:border-[#0A0A0A] transition-colors">
+                        <Icon className="w-4 h-4 text-[#0A0A0A] group-hover:text-white transition-colors" />
+                      </div>
+                      <span className="text-xs font-mono text-neutral-400">
+                        {cap.num}
+                      </span>
+                    </div>
 
-            {/* Pillar 2 */}
-            <div className="bg-[#F7F7F2] border-2 border-[#111111] p-5 shadow-[4px_4px_0px_#111111] space-y-3">
-              <div className="w-10 h-10 bg-[#FFE500] border border-black flex items-center justify-center font-bold">
-                02
-              </div>
-              <h3 className="font-extrabold text-base text-[#111111] uppercase">
-                Statistical Testing Suite
-              </h3>
-              <p className="text-xs text-neutral-700 leading-relaxed">
-                Welch’s t-test, Paired t-test, One-way ANOVA with Tukey HSD, Mann-Whitney U, Pearson/Spearman correlation, and OLS regression with formal APA statements.
-              </p>
-            </div>
+                    <h3 className="text-base font-bold text-[#0A0A0A] tracking-tight">
+                      {cap.title}
+                    </h3>
+                    <p className="text-xs text-neutral-600 leading-relaxed">
+                      {cap.description}
+                    </p>
+                  </div>
 
-            {/* Pillar 3 */}
-            <div className="bg-[#F7F7F2] border-2 border-[#111111] p-5 shadow-[4px_4px_0px_#111111] space-y-3">
-              <div className="w-10 h-10 bg-[#FFE500] border border-black flex items-center justify-center font-bold">
-                03
-              </div>
-              <h3 className="font-extrabold text-base text-[#111111] uppercase">
-                Publication Figure Studio
-              </h3>
-              <p className="text-xs text-neutral-700 leading-relaxed">
-                Nature, Science, Cell, and IEEE compliant single/double column vector charts with error bars, p-value brackets, Viridis/Cividis palettes, and 300 DPI exports.
-              </p>
-            </div>
-
-            {/* Pillar 4 */}
-            <div className="bg-[#F7F7F2] border-2 border-[#111111] p-5 shadow-[4px_4px_0px_#111111] space-y-3">
-              <div className="w-10 h-10 bg-[#FFE500] border border-black flex items-center justify-center font-bold">
-                04
-              </div>
-              <h3 className="font-extrabold text-base text-[#111111] uppercase">
-                Machine Learning & AI Lab
-              </h3>
-              <p className="text-xs text-neutral-700 leading-relaxed">
-                Train Decision Trees, Random Forests, and Logistic Regression with Confusion Matrices, ROC-AUC curves, Feature Importance, and local AI reasoning.
-              </p>
-            </div>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0A0A0A]">
+                    <span>Launch Module</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t-2 border-[#111111] bg-[#111111] text-neutral-400 py-6 px-4 sm:px-8 text-xs font-mono">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-white">RESEARCHMATE</span>
-            <span>•</span>
-            <span>Local Computational Research Architecture</span>
+      {/* Monochrome Computational Specifications Band */}
+      <section
+        ref={architectureReveal.ref}
+        className={`bg-[#F5F5F5] border-t border-neutral-200 py-16 px-5 sm:px-8 lg:px-10 transition-all duration-700 ${
+          architectureReveal.visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="text-[11px] font-mono uppercase tracking-widest text-neutral-500">
+              SINGLE-SOURCE INTEGRITY
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A0A0A]">
+              Deterministic pipelines from raw CSV ingest to journal submission.
+            </h2>
+            <p className="text-sm text-neutral-600 max-w-2xl leading-relaxed">
+              Manage custom researchers and multi-institution affiliations per project, train leakage-free models with fixed random seeds, auto-generate journal-calibrated figures, and compile verified PDF, DOCX, and HTML reports in seconds.
+            </p>
+            <div className="pt-2 flex flex-wrap gap-3">
+              <Link
+                href="/projects/new"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 transition-all"
+              >
+                <span>Create Project</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-[#0A0A0A] border border-neutral-300 text-xs font-semibold hover:border-[#0A0A0A] transition-all"
+              >
+                <span>Open Dashboard</span>
+              </Link>
+            </div>
           </div>
-          <div>
-            <span>Localhost Execution Only • MIT License Compatible</span>
+
+          <div className="lg:col-span-5 bg-white border border-neutral-200 rounded-2xl p-6 shadow-xs space-y-3 font-mono text-xs">
+            <div className="text-[10px] uppercase tracking-widest text-neutral-400 pb-2 border-b border-neutral-200">
+              PLATFORM SPECIFICATIONS
+            </div>
+            {[
+              { label: 'Persistence Layer', value: 'Local SQLite + Prisma ORM' },
+              { label: 'Figure Engine', value: 'Shared Vector SVG (v2.0.0)' },
+              { label: 'Export Rasterization', value: '300 / 600 DPI Publication' },
+              { label: 'ML Validation', value: 'Stratified 75/25 • Seed 42' },
+              { label: 'Manuscript Outputs', value: 'PDF • DOCX • HTML • SVG' },
+            ].map((spec) => (
+              <div
+                key={spec.label}
+                className="flex items-center justify-between py-1.5 border-b border-neutral-100 last:border-b-0"
+              >
+                <span className="text-neutral-500">{spec.label}</span>
+                <span className="font-semibold text-[#0A0A0A]">{spec.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Editorial Footer */}
+      <footer className="border-t border-neutral-200 bg-white text-neutral-500 py-8 px-5 sm:px-8 lg:px-10 text-xs font-mono">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <span className="font-bold text-[#0A0A0A]">RESEARCHMATE</span>
+            <span>•</span>
+            <span>Precision Scientific Analytics &amp; Reporting Platform</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <Link href="/dashboard" className="hover:text-[#0A0A0A] transition-colors">
+              Dashboard
+            </Link>
+            <Link href="/projects" className="hover:text-[#0A0A0A] transition-colors">
+              Projects
+            </Link>
+            <Link href="/ai" className="hover:text-[#0A0A0A] transition-colors">
+              AI Assistant
+            </Link>
+            <Link href="/settings" className="hover:text-[#0A0A0A] transition-colors">
+              Settings
+            </Link>
           </div>
         </div>
       </footer>

@@ -19,110 +19,112 @@
 
 @layer base {
   :root {
-    --rm-yellow: #FFE500;
-    --rm-black: #111111;
-    --rm-offwhite: #F7F7F2;
+    --rm-yellow: #0A0A0A;
+    --rm-black: #0A0A0A;
+    --rm-offwhite: #FAFAFA;
     --rm-white: #FFFFFF;
-    --rm-green: #27C98A;
-    --rm-grey: #777777;
-    --rm-border: #DCDCD6;
+    --rm-green: #262626;
+    --rm-grey: #737373;
+    --rm-border: #E5E5E5;
   }
 
   body {
-    background-color: #F7F7F2;
-    color: #111111;
+    background-color: #FAFAFA;
+    color: #0A0A0A;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Custom Swiss Brutalist & Scientific Utility Styles */
-.bg-rm-yellow { background-color: #FFE500; }
-.bg-rm-black { background-color: #111111; }
-.bg-rm-offwhite { background-color: #F7F7F2; }
+/* Luxury Monochrome Scientific Surface Utilities */
+.bg-rm-yellow { background-color: #0A0A0A; color: #FFFFFF; }
+.bg-rm-black { background-color: #0A0A0A; }
+.bg-rm-offwhite { background-color: #FAFAFA; }
 .bg-rm-white { background-color: #FFFFFF; }
-.bg-rm-green { background-color: #27C98A; }
-.bg-rm-grey { background-color: #777777; }
+.bg-rm-green { background-color: #262626; color: #FFFFFF; }
+.bg-rm-grey { background-color: #737373; }
 
-.text-rm-yellow { color: #FFE500; }
-.text-rm-black { color: #111111; }
-.text-rm-green { color: #27C98A; }
-.text-rm-grey { color: #777777; }
+.text-rm-yellow { color: #0A0A0A; }
+.text-rm-black { color: #0A0A0A; }
+.text-rm-green { color: #262626; }
+.text-rm-grey { color: #737373; }
 
-.border-rm-black { border-color: #111111; }
-.border-rm-grey { border-color: #DCDCD6; }
-.border-rm-green { border-color: #27C98A; }
-.border-rm-yellow { border-color: #FFE500; }
+.border-rm-black { border-color: #0A0A0A; }
+.border-rm-grey { border-color: #E5E5E5; }
+.border-rm-green { border-color: #525252; }
+.border-rm-yellow { border-color: #0A0A0A; }
 
-/* Swiss Brutalist Sharp Card */
+/* Elevated Monochrome Card */
 .brutalist-card {
   background-color: #FFFFFF;
-  border: 1px solid #111111;
-  box-shadow: 2px 2px 0px #111111;
+  border: 1px solid #E5E5E5;
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.08);
 }
 
 .brutalist-card-interactive {
   background-color: #FFFFFF;
-  border: 1px solid #111111;
-  box-shadow: 2px 2px 0px #111111;
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  border: 1px solid #E5E5E5;
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .brutalist-card-interactive:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0px #111111;
+  transform: translateY(-2px);
+  border-color: #0A0A0A;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.14);
 }
 
 .brutalist-card-interactive:active {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0px #111111;
+  transform: translateY(0px);
 }
 
-/* Button Brutalist Styles */
+/* Monochrome Rounded CTA Buttons */
 .brutalist-button-primary {
-  background-color: #FFE500;
-  color: #111111;
-  border: 1px solid #111111;
-  box-shadow: 2px 2px 0px #111111;
-  font-weight: 700;
-  transition: all 0.1s ease;
+  background-color: #0A0A0A;
+  color: #FFFFFF;
+  border: 1px solid #0A0A0A;
+  border-radius: 9999px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s ease;
 }
 .brutalist-button-primary:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0px #111111;
+  background-color: #262626;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.35);
 }
 .brutalist-button-primary:active {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0px #111111;
+  transform: translateY(0px);
 }
 
 .brutalist-button-dark {
-  background-color: #111111;
+  background-color: #0A0A0A;
   color: #FFFFFF;
-  border: 1px solid #111111;
-  box-shadow: 2px 2px 0px #777777;
+  border: 1px solid #0A0A0A;
+  border-radius: 9999px;
   font-weight: 600;
-  transition: all 0.1s ease;
+  transition: all 0.2s ease;
 }
 .brutalist-button-dark:hover {
-  background-color: #222222;
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0px #777777;
+  background-color: #262626;
+  transform: translateY(-1px);
 }
 
 .brutalist-button-secondary {
   background-color: #FFFFFF;
-  color: #111111;
-  border: 1px solid #111111;
-  box-shadow: 2px 2px 0px #111111;
+  color: #0A0A0A;
+  border: 1px solid #D4D4D4;
+  border-radius: 9999px;
   font-weight: 500;
-  transition: all 0.1s ease;
+  transition: all 0.2s ease;
 }
 .brutalist-button-secondary:hover {
-  background-color: #F7F7F2;
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0px #111111;
+  background-color: #F5F5F5;
+  border-color: #0A0A0A;
+  transform: translateY(-1px);
 }
 
 /* Scientific Table Grid */
@@ -133,24 +135,104 @@
 }
 
 .scientific-table th {
-  border-top: 2px solid #111111;
-  border-bottom: 1px solid #111111;
-  padding: 0.5rem 0.75rem;
+  border-top: 1px solid #0A0A0A;
+  border-bottom: 1px solid #0A0A0A;
+  padding: 0.625rem 0.75rem;
   text-align: left;
-  font-weight: 700;
-  background-color: #F7F7F2;
+  font-weight: 600;
+  background-color: #FAFAFA;
   text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: #404040;
 }
 
 .scientific-table td {
-  border-bottom: 1px solid #E5E5DE;
-  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #ECECEC;
+  padding: 0.625rem 0.75rem;
 }
 
 .scientific-table tr:last-child td {
   border-bottom: 2px solid #111111;
+}
+
+/* Luxury Monochrome Scientific Animations */
+@keyframes rm-float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes rm-float-reverse {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes rm-helix-drift {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes rm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+.animate-rm-float {
+  animation: rm-float-slow 7s ease-in-out infinite;
+}
+
+.animate-rm-float-delayed {
+  animation: rm-float-reverse 8.5s ease-in-out infinite;
+}
+
+.animate-rm-helix {
+  animation: rm-helix-drift 12s ease-in-out infinite;
+}
+
+.animate-rm-fade-up {
+  animation: rm-fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-rm-fade-up-1 {
+  animation: rm-fade-up 0.7s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-rm-fade-up-2 {
+  animation: rm-fade-up 0.7s 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-rm-fade-up-3 {
+  animation: rm-fade-up 0.7s 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rm-float,
+  .animate-rm-float-delayed,
+  .animate-rm-helix,
+  .animate-rm-fade-up,
+  .animate-rm-fade-up-1,
+  .animate-rm-fade-up-2,
+  .animate-rm-fade-up-3 {
+    animation: none !important;
+  }
 }
 
 /* Print Styles for Research Reports */

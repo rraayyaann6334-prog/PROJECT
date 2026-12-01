@@ -1,0 +1,1912 @@
+import * as d3 from 'd3';
+import { Matrix, EigenvalueDecomposition } from 'ml-matrix';
+import {
+  calculateDescriptive,
+  runCorrelation,
+  runIndependentTTest,
+  runLinearRegression,
+  runOneWayANOVA,
+} from '@/lib/stats-engine';
+import { JOURNAL_PRESETS, COLOR_PALETTES, JournalPreset, ColorPalette } from '@/lib/journal-presets';
+
+export const RENDERER_VERSION = '2.0.0';
+
+export type CanonicalChartType =
+  | 'box_jitter'
+  | 'grouped_bar_error'
+  | 'bar'
+  | 'violin'
+  | 'histogram_kde'
+  | 'scatter_regression'
+  | 'line_graph'
+  | 'roc_curve'
+  | 'confusion_matrix'
+  | 'pca_plot'
+  | 'heatmap_corr'
+  | 'heatmap'
+  | 'volcano'
+  | 'kaplan_meier'
+  | 'forest_plot';
+
+export interface MLEvaluationSnapshot {
+  modelId?: string;
+  modelName?: string;
+  algorithm?: string;
+  taskType?: string;
+  targetColumn?: string;
+  positiveClass?: string;
+  negativeClass?: string;
+  testSize?: number;
+  accuracy?: number;
+  precision?: number;
+  recall?: number;
+  specificity?: number;
+  f1Score?: number;
+  balancedAccuracy?: number;
+  rocAuc?: number;
+  confusionMatrix?: {
+    labels: string[];
+    matrix: number[][];
+    tp?: number;
+    tn?: number;
+    fp?: number;
+    fn?: number;
+    total?: number;
+  };
+  rocCurve?: { fpr: number; tpr: number; threshold: number }[];
+  testPredictions?: { actual: string; predicted: string; probability?: number }[];
+}
+
+export interface ScientificFigureConfig {
+  title?: string;
+  xLabel?: string;
+  yLabel?: string;
+  unitX?: string;
+  unitY?: string;
+  width?: number;
+  height?: number;
+  showLegend?: boolean;
+  showJitter?: boolean;
+  showPoints?: boolean;
+  showBracket?: boolean;
+  pText?: string;
+  errorBarType?: 'sem' | 'sd' | 'ci95';
+  panelLabel?: string;
+  pBracket?: {
+    group1Idx: number;
+    group2Idx: number;
+    pValueText: string;
+    yPos?: number;
+  };
+  volcanoCutoffs?: {
+    pValCutoff: number;
+    log2FcCutoff: number;
+  };
+  mlEvaluation?: MLEvaluationSnapshot;
+  // Backward compatibility fields stored by older Figure Studio records
+  rocData?: { fpr: number; tpr: number; threshold?: number }[];
+  auc?: number;
+  confusionMatrix?: {
+    labels: string[];
+    matrix: number[][];
+    tp?: number;
+    tn?: number;
+    fp?: number;
+    fn?: number;
+    total?: number;
+  };
+}
+
+export interface ColumnMappings {
+  x?: string;
+  y?: string;
+  hue?: string;
+  size?: string;
+  yColumns?: string[];
+  actualCol?: string;
+  predictedCol?: string;
+}
+
+export interface FigureComputationResult {
+  valid: boolean;
+  error?: string;
+  warnings: string[];
+  normalizedType: CanonicalChartType;
+  statistics: Record<string, any>;
+  xLabelResolved: string;
+  yLabelResolved: string;
+  margin: { top: number; right: number; bottom: number; left: number };
+  innerWidth: number;
+  innerHeight: number;
+  preset: JournalPreset;
+  palette: ColorPalette;
+  chart: any;
+}
+
+export function normalizeChartType(rawType: string): CanonicalChartType {
+  switch ((rawType || '').toLowerCase()) {
+    case 'box_plot':
+    case 'box_jitter':
+      return 'box_jitter';
+    case 'grouped_bar':
+    case 'grouped_bar_error':
+      return 'grouped_bar_error';
+    case 'bar_sem':
+    case 'bar':
+      return 'bar';
+    case 'violin':
+      return 'violin';
+    case 'histogram':
+    case 'histogram_kde':
+      return 'histogram_kde';
+    case 'scatter':
+    case 'scatter_ols':
+    case 'scatter_regression':
+      return 'scatter_regression';
+    case 'line_trajectory':
+    case 'line_graph':
+      return 'line_graph';
+    case 'roc_curve':
+      return 'roc_curve';
+    case 'confusion_matrix':
+      return 'confusion_matrix';
+    case 'pca_2d':
+    case 'pca_biplot':
+    case 'pca_plot':
+      return 'pca_plot';
+    case 'correlation_matrix':
+    case 'heatmap_corr':
+      return 'heatmap_corr';
+    case 'heatmap_2d':
+    case 'heatmap':
+      return 'heatmap';
+    case 'volcano':
+      return 'volcano';
+    case 'kaplan_meier':
+      return 'kaplan_meier';
+    case 'forest_plot':
+      return 'forest_plot';
+    default:
+      return 'box_jitter';
+  }
+}
+
+/**
+ * Excludes identifier/index columns from quantitative statistical matrices (PCA, Heatmaps, Correlations).
+ */
+export function isIdentifierColumn(colName: string, rows: Record<string, any>[] = []): boolean {
+  const lower = colName.toLowerCase().trim();
+  if (
+    lower === 'id' ||
+    lower === 'index' ||
+    lower === 'unnamed: 0' ||
+    lower.endsWith('_id') ||
+    lower.startsWith('id_') ||
+    lower.includes('sample_id') ||
+    lower.includes('patient_id') ||
+    lower.includes('subject_id') ||
+    lower.includes('record_id') ||
+    lower.includes('case_id')
+  ) {
+    return true;
+  }
+
+  if (rows.length >= 10) {
+    const vals = rows.map((r) => r[colName]).filter((v) => v !== null && v !== undefined && v !== '');
+    if (vals.length > 0 && vals.every((v) => Number.isInteger(Number(v)))) {
+      const uniq = new Set(vals.map((v) => Number(v)));
+      if (uniq.size === vals.length && (lower.includes('code') || lower.includes('serial') || lower.includes('key'))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function getNumericColumns(rows: Record<string, any>[], excludeIds = true): string[] {
+  if (!rows || rows.length === 0) return [];
+  const keys = Object.keys(rows[0]);
+  return keys.filter((k) => {
+    if (excludeIds && isIdentifierColumn(k, rows)) return false;
+    const vals = rows.map((r) => r[k]).filter((v) => v !== null && v !== undefined && v !== '');
+    if (vals.length < Math.max(3, Math.floor(rows.length * 0.4))) return false;
+    const numCount = vals.filter((v) => !isNaN(Number(v)) && isFinite(Number(v))).length;
+    return numCount / vals.length >= 0.9;
+  });
+}
+
+export function getCategoricalColumns(rows: Record<string, any>[]): string[] {
+  if (!rows || rows.length === 0) return [];
+  const keys = Object.keys(rows[0]);
+  return keys.filter((k) => {
+    if (isIdentifierColumn(k, rows)) return false;
+    const vals = rows.map((r) => r[k]).filter((v) => v !== null && v !== undefined && v !== '');
+    if (vals.length === 0) return false;
+    const uniq = new Set(vals.map((v) => String(v).trim()));
+    if (uniq.size < 2 || uniq.size > 15) return false;
+    // Also permit discrete categorical/integer codes up to 6 categories if strings or low-cardinality
+    const allStrings = vals.some((v) => isNaN(Number(v)));
+    return allStrings || uniq.size <= 6;
+  });
+}
+
+export function extractMlEvaluationFromConfig(config: ScientificFigureConfig): MLEvaluationSnapshot | null {
+  if (config.mlEvaluation && (config.mlEvaluation.confusionMatrix || config.mlEvaluation.rocCurve)) {
+    return config.mlEvaluation;
+  }
+  if (config.confusionMatrix?.matrix || config.rocData) {
+    return {
+      confusionMatrix: config.confusionMatrix,
+      rocCurve: config.rocData as any,
+      rocAuc: config.auc,
+    };
+  }
+  return null;
+}
+
+export function buildMlEvaluationSnapshot(modelRecord: any): MLEvaluationSnapshot | null {
+  if (!modelRecord) return null;
+  let metrics: any = {};
+  try {
+    metrics = typeof modelRecord.metrics === 'string' ? JSON.parse(modelRecord.metrics) : modelRecord.metrics || {};
+  } catch {}
+  const cm = metrics.confusionMatrix;
+  const labels: string[] = Array.isArray(cm?.labels) ? cm.labels : [];
+  return {
+    modelId: modelRecord.id,
+    modelName: modelRecord.name,
+    algorithm: modelRecord.algorithm,
+    taskType: modelRecord.taskType,
+    targetColumn: modelRecord.targetColumn || undefined,
+    negativeClass: labels[0],
+    positiveClass: labels[1] || labels[0],
+    testSize: cm?.total ?? (Array.isArray(metrics.testPredictions) ? metrics.testPredictions.length : undefined),
+    accuracy: metrics.accuracy,
+    precision: metrics.precision,
+    recall: metrics.recall,
+    specificity: metrics.specificity,
+    f1Score: metrics.f1Score,
+    balancedAccuracy: metrics.balancedAccuracy,
+    rocAuc: metrics.rocAuc,
+    confusionMatrix: cm,
+    rocCurve: metrics.rocCurve,
+    testPredictions: metrics.testPredictions,
+  };
+}
+
+function cleanAxisName(col?: string, fallback = 'Value'): string {
+  if (!col) return fallback;
+  return col.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+}
+
+/**
+ * Computes ALL mathematical geometries, statistical metrics, scales, margins, and validation errors
+ * for all 15 scientific chart topologies. Zero fake fallbacks or hardcoded statistics.
+ */
+export function computeFigureGeometry(params: {
+  chartType: string;
+  data: Record<string, any>[];
+  columnMappings: ColumnMappings;
+  journalPreset?: string;
+  colorPalette?: string;
+  config?: ScientificFigureConfig;
+}): FigureComputationResult {
+  const {
+    chartType: rawChartType,
+    data = [],
+    columnMappings = {},
+    journalPreset = 'nature',
+    colorPalette = 'grayscale',
+    config = {},
+  } = params;
+
+  const normalizedType = normalizeChartType(rawChartType);
+  const preset = JOURNAL_PRESETS[journalPreset] || JOURNAL_PRESETS.nature;
+  const palette = COLOR_PALETTES[colorPalette] || COLOR_PALETTES.grayscale;
+  const width = config.width || 620;
+  const height = config.height || 420;
+
+  const warnings: string[] = [];
+  const defaultMargin = { top: 42, right: 32, bottom: 64, left: 68 };
+
+  const fail = (errorMsg: string): FigureComputationResult => ({
+    valid: false,
+    error: errorMsg,
+    warnings,
+    normalizedType,
+    statistics: {},
+    xLabelResolved: config.xLabel || cleanAxisName(columnMappings.x, 'Variable X'),
+    yLabelResolved: config.yLabel || cleanAxisName(columnMappings.y, 'Variable Y'),
+    margin: defaultMargin,
+    innerWidth: Math.max(100, width - defaultMargin.left - defaultMargin.right),
+    innerHeight: Math.max(100, height - defaultMargin.top - defaultMargin.bottom),
+    preset,
+    palette,
+    chart: null,
+  });
+
+  if (!data || data.length === 0) {
+    if (normalizedType !== 'roc_curve' && normalizedType !== 'confusion_matrix') {
+      return fail('Dataset contains zero rows. Upload or select a dataset with observations.');
+    }
+  }
+
+  const rowKeys = data.length > 0 ? Object.keys(data[0]) : [];
+  const xCol = columnMappings.x;
+  const yCol = columnMappings.y;
+  const hueCol = columnMappings.hue;
+  const mlEval = extractMlEvaluationFromConfig(config);
+
+  const hasCol = (name?: string) => Boolean(name && rowKeys.includes(name));
+
+  // ------------------------------------------------------------------
+  // 1. BOX PLOT WITH JITTER & STATISTICAL SIGNIFICANCE
+  // ------------------------------------------------------------------
+  if (normalizedType === 'box_jitter') {
+    if (!hasCol(xCol) || !hasCol(yCol)) {
+      return fail(`Box plot requires valid grouping column X ("${xCol || 'unset'}") and numerical column Y ("${yCol || 'unset'}").`);
+    }
+    const groupedMap: Record<string, number[]> = {};
+    for (const r of data) {
+      const g = r[xCol!];
+      const v = Number(r[yCol!]);
+      if (g !== null && g !== undefined && g !== '' && !isNaN(v) && isFinite(v)) {
+        const key = String(g);
+        if (!groupedMap[key]) groupedMap[key] = [];
+        groupedMap[key].push(v);
+      }
+    }
+    const groups = Object.keys(groupedMap);
+    if (groups.length < 1 || groups.every((g) => groupedMap[g].length === 0)) {
+      return fail(`No paired numerical values found for Y="${yCol}" across X="${xCol}".`);
+    }
+
+    const margin = {
+      top: config.showBracket || groups.length >= 2 ? 48 : 40,
+      right: 28,
+      bottom: groups.some((g) => g.length > 12) ? 78 : 66,
+      left: 72,
+    };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const xScale = d3.scaleBand().domain(groups).range([0, innerWidth]).padding(0.38);
+    const allY = groups.flatMap((g) => groupedMap[g]);
+    const yMin = d3.min(allY)!;
+    const yMax = d3.max(allY)!;
+    const yPad = (yMax - yMin) * 0.14 || 1;
+    const yScale = d3.scaleLinear().domain([yMin - yPad * 0.4, yMax + yPad]).range([innerHeight, 0]);
+
+    const boxStats = groups.map((grp, idx) => {
+      const vals = [...groupedMap[grp]].sort(d3.ascending);
+      const q1 = d3.quantile(vals, 0.25)!;
+      const median = d3.quantile(vals, 0.5)!;
+      const q3 = d3.quantile(vals, 0.75)!;
+      const iqr = q3 - q1;
+      const lowFence = q1 - 1.5 * iqr;
+      const highFence = q3 + 1.5 * iqr;
+      const inliers = vals.filter((v) => v >= lowFence && v <= highFence);
+      const whiskerLow = inliers.length > 0 ? inliers[0] : vals[0];
+      const whiskerHigh = inliers.length > 0 ? inliers[inliers.length - 1] : vals[vals.length - 1];
+      const outliers = vals.filter((v) => v < lowFence || v > highFence);
+
+      const jitterSpread = Math.min(22, xScale.bandwidth() * 0.36);
+      const jitterPoints = vals.map((v, i) => {
+        // Deterministic pseudo-random horizontal offset via golden-ratio hash
+        const h = ((Math.sin((i + 1) * 12.9898 + idx * 78.233) * 43758.5453) % 1 + 1) % 1;
+        const offset = (h - 0.5) * jitterSpread;
+        return {
+          x: (xScale(grp) || 0) + xScale.bandwidth() / 2 + offset,
+          y: yScale(v),
+          val: v,
+          isOutlier: v < lowFence || v > highFence,
+        };
+      });
+
+      return {
+        group: grp,
+        n: vals.length,
+        q1,
+        median,
+        q3,
+        iqr,
+        whiskerLow,
+        whiskerHigh,
+        outlierCount: outliers.length,
+        color: palette.colors[idx % palette.colors.length],
+        jitterPoints,
+      };
+    });
+
+    let statTestSummary: any = null;
+    try {
+      if (groups.length === 2 && groupedMap[groups[0]].length >= 2 && groupedMap[groups[1]].length >= 2) {
+        const tRes = runIndependentTTest(groupedMap[groups[0]], groupedMap[groups[1]], false, 0.05);
+        statTestSummary = {
+          test: "Welch's t-test",
+          statistic: tRes.tStatistic,
+          df: tRes.degreesOfFreedom,
+          pValue: tRes.pValue,
+          cohensD: tRes.cohensD,
+          pLabel:
+            tRes.pValue < 0.001
+              ? '*** p < 0.001'
+              : tRes.pValue < 0.01
+              ? `** p = ${tRes.pValue.toFixed(3)}`
+              : tRes.pValue < 0.05
+              ? `* p = ${tRes.pValue.toFixed(3)}`
+              : `ns (p = ${tRes.pValue.toFixed(3)})`,
+        };
+      } else if (groups.length >= 3) {
+        const anova = runOneWayANOVA(groupedMap, 0.05);
+        statTestSummary = {
+          test: 'One-Way ANOVA',
+          statistic: anova.fStatistic,
+          pValue: anova.pValue,
+          etaSquared: anova.etaSquared,
+          pLabel:
+            anova.pValue < 0.001
+              ? '*** ANOVA p < 0.001'
+              : anova.pValue < 0.05
+              ? `* ANOVA p = ${anova.pValue.toFixed(3)}`
+              : `ns (ANOVA p = ${anova.pValue.toFixed(3)})`,
+        };
+      }
+    } catch {}
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        totalN: allY.length,
+        groups: boxStats.map((b) => ({
+          group: b.group,
+          n: b.n,
+          median: Number(b.median.toFixed(4)),
+          q1: Number(b.q1.toFixed(4)),
+          q3: Number(b.q3.toFixed(4)),
+          iqr: Number(b.iqr.toFixed(4)),
+          outliers: b.outlierCount,
+        })),
+        statTest: statTestSummary,
+      },
+      xLabelResolved: config.xLabel || cleanAxisName(xCol),
+      yLabelResolved: config.yLabel || cleanAxisName(yCol),
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'box_jitter',
+        xScale,
+        yScale,
+        boxStats,
+        groups,
+        statTestSummary,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 2. GROUPED BAR CHART WITH SEM & BAR CHART WITH SEM
+  // ------------------------------------------------------------------
+  if (normalizedType === 'grouped_bar_error' || normalizedType === 'bar') {
+    if (!hasCol(xCol)) {
+      return fail(`Bar chart requires valid categorical grouping column X ("${xCol || 'unset'}").`);
+    }
+
+    const multiYCols =
+      normalizedType === 'grouped_bar_error' && Array.isArray(columnMappings.yColumns) && columnMappings.yColumns.length >= 2
+        ? columnMappings.yColumns.filter((c) => hasCol(c))
+        : null;
+
+    const validHue = normalizedType === 'grouped_bar_error' && hasCol(hueCol) && hueCol !== xCol ? hueCol : undefined;
+
+    if (!multiYCols && !hasCol(yCol)) {
+      return fail(`Bar chart requires a continuous numerical variable Y ("${yCol || 'unset'}").`);
+    }
+
+    const xGroups = Array.from(
+      new Set(
+        data
+          .map((r) => r[xCol!])
+          .filter((v) => v !== null && v !== undefined && v !== '')
+          .map((v) => String(v))
+      )
+    );
+    if (xGroups.length === 0) return fail(`Grouping column "${xCol}" has no valid categories.`);
+
+    // Sub-case A: Multi-series Grouped Bar Chart (either via `hueCol` or multiple comparable `yColumns`)
+    if (normalizedType === 'grouped_bar_error' && (validHue || multiYCols)) {
+      const margin = {
+        top: 52,
+        right: 28,
+        bottom: xGroups.some((g) => g.length > 12) ? 78 : 66,
+        left: 72,
+      };
+      const innerWidth = Math.max(120, width - margin.left - margin.right);
+      const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+      const subGroups = validHue
+        ? Array.from(
+            new Set(
+              data
+                .map((r) => r[validHue])
+                .filter((v) => v !== null && v !== undefined && v !== '')
+                .map((v) => String(v))
+            )
+          )
+        : multiYCols!;
+
+      const items: {
+        xGroup: string;
+        subGroup: string;
+        mean: number;
+        sd: number;
+        sem: number;
+        n: number;
+        color: string;
+      }[] = [];
+
+      xGroups.forEach((xg) => {
+        subGroups.forEach((sg, sIdx) => {
+          const vals = data
+            .filter((r) => String(r[xCol!]) === xg && (!validHue || String(r[validHue]) === sg))
+            .map((r) => Number(r[validHue ? yCol! : sg]))
+            .filter((v) => !isNaN(v) && isFinite(v));
+
+          if (vals.length > 0) {
+            const desc = calculateDescriptive(vals);
+            items.push({
+              xGroup: xg,
+              subGroup: sg,
+              mean: desc.mean,
+              sd: desc.std,
+              sem: desc.sem,
+              n: desc.count,
+              color: palette.colors[sIdx % palette.colors.length],
+            });
+          }
+        });
+      });
+
+      if (items.length === 0) return fail('No valid grouped observations for bar calculation.');
+
+      const xScale = d3.scaleBand().domain(xGroups).range([0, innerWidth]).padding(0.28);
+      const xSubScale = d3.scaleBand().domain(subGroups).range([0, xScale.bandwidth()]).padding(0.12);
+      const maxTop = (d3.max(items, (d) => d.mean + d.sem) || 10) * 1.2;
+      const minBottom = Math.min(0, d3.min(items, (d) => d.mean - d.sem) || 0);
+      const yScale = d3.scaleLinear().domain([minBottom, maxTop]).range([innerHeight, 0]);
+
+      return {
+        valid: true,
+        warnings,
+        normalizedType,
+        statistics: {
+          mode: validHue ? 'stratified_by_hue' : 'multi_variable_comparison',
+          subGroups,
+          bars: items.map((b) => ({
+            group: b.xGroup,
+            subgroup: b.subGroup,
+            n: b.n,
+            mean: Number(b.mean.toFixed(4)),
+            sem: Number(b.sem.toFixed(4)),
+          })),
+        },
+        xLabelResolved: config.xLabel || cleanAxisName(xCol),
+        yLabelResolved:
+          config.yLabel || (validHue ? cleanAxisName(yCol) : multiYCols!.map((c) => cleanAxisName(c)).join(' vs ')),
+        margin,
+        innerWidth,
+        innerHeight,
+        preset,
+        palette,
+        chart: {
+          type: 'grouped_bar_error',
+          isMultiSeries: true,
+          xScale,
+          xSubScale,
+          yScale,
+          subGroups,
+          items,
+          xGroups,
+        },
+      };
+    }
+
+    // Sub-case B: Single-series Bar Chart with SEM (or grouped bar when only 1 categorical column & 1 Y column)
+    if (normalizedType === 'grouped_bar_error') {
+      warnings.push('Only one categorical grouping column and one Y metric selected; rendering cohort mean ± SEM bars.');
+    }
+
+    const margin = {
+      top: 48,
+      right: 28,
+      bottom: xGroups.some((g) => g.length > 12) ? 78 : 66,
+      left: 72,
+    };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const barStats = xGroups
+      .map((grp, idx) => {
+        const vals = data
+          .filter((d) => String(d[xCol!]) === grp)
+          .map((d) => Number(d[yCol!]))
+          .filter((v) => !isNaN(v) && isFinite(v));
+        if (vals.length === 0) return null;
+        const desc = calculateDescriptive(vals);
+        return {
+          group: grp,
+          mean: desc.mean,
+          sd: desc.std,
+          sem: desc.sem,
+          n: desc.count,
+          color: palette.colors[idx % palette.colors.length],
+        };
+      })
+      .filter(Boolean) as { group: string; mean: number; sd: number; sem: number; n: number; color: string }[];
+
+    if (barStats.length === 0) return fail('No valid numeric data found for bar chart.');
+
+    const xScale = d3.scaleBand().domain(barStats.map((b) => b.group)).range([0, innerWidth]).padding(0.36);
+    const maxVal = (d3.max(barStats, (b) => b.mean + b.sem) || 10) * 1.24;
+    const minVal = Math.min(0, d3.min(barStats, (b) => b.mean - b.sem) || 0);
+    const yScale = d3.scaleLinear().domain([minVal, maxVal]).range([innerHeight, 0]);
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        bars: barStats.map((b) => ({
+          group: b.group,
+          n: b.n,
+          mean: Number(b.mean.toFixed(4)),
+          sem: Number(b.sem.toFixed(4)),
+          sd: Number(b.sd.toFixed(4)),
+        })),
+      },
+      xLabelResolved: config.xLabel || cleanAxisName(xCol),
+      yLabelResolved: config.yLabel || cleanAxisName(yCol),
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'bar',
+        isMultiSeries: false,
+        xScale,
+        yScale,
+        barStats,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 3. VIOLIN PLOT (Silverman KDE + Quartile Box + Jitter)
+  // ------------------------------------------------------------------
+  if (normalizedType === 'violin') {
+    if (!hasCol(xCol) || !hasCol(yCol)) {
+      return fail(`Violin plot requires valid grouping column X ("${xCol || 'unset'}") and continuous Y ("${yCol || 'unset'}").`);
+    }
+
+    const groupsMap: Record<string, number[]> = {};
+    for (const r of data) {
+      const g = r[xCol!];
+      const v = Number(r[yCol!]);
+      if (g !== null && g !== undefined && g !== '' && !isNaN(v) && isFinite(v)) {
+        const key = String(g);
+        if (!groupsMap[key]) groupsMap[key] = [];
+        groupsMap[key].push(v);
+      }
+    }
+    const groups = Object.keys(groupsMap).filter((g) => groupsMap[g].length >= 3);
+    if (groups.length === 0) {
+      return fail('Violin plot requires at least 3 valid numeric observations per group to compute KDE envelopes.');
+    }
+
+    const margin = { top: 44, right: 28, bottom: 70, left: 72 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const xScale = d3.scaleBand().domain(groups).range([0, innerWidth]).padding(0.28);
+    const allY = groups.flatMap((g) => groupsMap[g]);
+    const yMin = d3.min(allY)!;
+    const yMax = d3.max(allY)!;
+    const yPad = (yMax - yMin) * 0.12 || 1;
+    const yScale = d3.scaleLinear().domain([yMin - yPad * 0.5, yMax + yPad]).range([innerHeight, 0]);
+
+    const violins = groups.map((grp, idx) => {
+      const vals = [...groupsMap[grp]].sort(d3.ascending);
+      const q1 = d3.quantile(vals, 0.25)!;
+      const median = d3.quantile(vals, 0.5)!;
+      const q3 = d3.quantile(vals, 0.75)!;
+      const sd = d3.deviation(vals) || (yMax - yMin) / 6 || 1;
+      const iqr = q3 - q1 || sd * 1.34;
+      const silvermanH = Math.max(
+        (yMax - yMin) / 40,
+        0.9 * Math.min(sd, iqr / 1.34) * Math.pow(vals.length, -0.2)
+      );
+
+      const gMin = Math.max(yMin - yPad * 0.3, vals[0] - silvermanH);
+      const gMax = Math.min(yMax + yPad * 0.8, vals[vals.length - 1] + silvermanH);
+      const steps = 44;
+      const stepSize = (gMax - gMin) / steps || 1;
+      const kde = d3.range(steps + 1).map((s) => {
+        const y = gMin + s * stepSize;
+        const density =
+          d3.mean(vals, (v) => {
+            const u = (y - v) / silvermanH;
+            return Math.abs(u) <= 3.5 ? Math.exp(-0.5 * u * u) / (Math.sqrt(2 * Math.PI) * silvermanH) : 0;
+          }) || 0;
+        return { y, density };
+      });
+
+      const maxDensity = d3.max(kde, (d) => d.density) || 1;
+      const xCenter = (xScale(grp) || 0) + xScale.bandwidth() / 2;
+      const maxW = (xScale.bandwidth() / 2) * 0.88;
+
+      let rightPath = '';
+      let leftPath = '';
+      kde.forEach((pt, i) => {
+        const w = (pt.density / maxDensity) * maxW;
+        const py = yScale(pt.y);
+        if (i === 0) {
+          rightPath += `M ${xCenter + w} ${py} `;
+          leftPath = `L ${xCenter - w} ${py} ` + leftPath;
+        } else {
+          rightPath += `L ${xCenter + w} ${py} `;
+          leftPath = `L ${xCenter - w} ${py} ` + leftPath;
+        }
+      });
+
+      const showPts = config.showPoints !== false && vals.length <= 400;
+      const jitterPts = showPts
+        ? vals
+            .filter((_, i) => vals.length <= 180 || i % Math.ceil(vals.length / 180) === 0)
+            .map((v, i) => {
+              const h = ((Math.sin((i + 1) * 19.13 + idx * 41.7) * 29311.13) % 1 + 1) % 1;
+              return { x: xCenter + (h - 0.5) * Math.min(10, maxW * 0.45), y: yScale(v) };
+            })
+        : [];
+
+      return {
+        group: grp,
+        n: vals.length,
+        median,
+        q1,
+        q3,
+        pathData: rightPath + leftPath + ' Z',
+        xCenter,
+        medianY: yScale(median),
+        q1Y: yScale(q1),
+        q3Y: yScale(q3),
+        jitterPts,
+        color: palette.colors[idx % palette.colors.length],
+      };
+    });
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        groups: violins.map((v) => ({
+          group: v.group,
+          n: v.n,
+          median: Number(v.median.toFixed(4)),
+          iqr: Number((v.q3 - v.q1).toFixed(4)),
+        })),
+      },
+      xLabelResolved: config.xLabel || cleanAxisName(xCol),
+      yLabelResolved: config.yLabel || cleanAxisName(yCol),
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'violin',
+        xScale,
+        yScale,
+        violins,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 4. HISTOGRAM + SMOOTH KDE CURVE
+  // ------------------------------------------------------------------
+  if (normalizedType === 'histogram_kde') {
+    const col = hasCol(xCol) ? xCol! : hasCol(yCol) ? yCol! : undefined;
+    if (!col) return fail('Histogram + KDE requires a valid continuous numerical column on the X-axis.');
+    const vals = data.map((d) => Number(d[col])).filter((v) => !isNaN(v) && isFinite(v)).sort(d3.ascending);
+    if (vals.length < 3) return fail(`Column "${col}" has fewer than 3 valid numeric observations.`);
+
+    const margin = { top: 44, right: 28, bottom: 64, left: 68 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const desc = calculateDescriptive(vals);
+    const xMin = vals[0];
+    const xMax = vals[vals.length - 1];
+    const xScale = d3.scaleLinear().domain([xMin, xMax === xMin ? xMin + 1 : xMax]).range([0, innerWidth]);
+
+    const binCount = Math.min(24, Math.max(8, Math.ceil(Math.log2(vals.length) + 1)));
+    const bins = d3.bin().domain(xScale.domain() as [number, number]).thresholds(binCount)(vals);
+    const yMax = d3.max(bins, (b) => b.length) || 1;
+    const yScale = d3.scaleLinear().domain([0, yMax * 1.18]).range([innerHeight, 0]);
+
+    const bw = Math.max((xMax - xMin) / 25, 1.06 * (desc.std || 1) * Math.pow(vals.length, -0.2));
+    const binWidthAvg = bins.length > 0 && bins[0].x1 !== undefined && bins[0].x0 !== undefined ? Math.max(1e-6, bins[0].x1 - bins[0].x0) : (xMax - xMin) / binCount;
+    const kdeSteps = 60;
+    const kdePoints = d3.range(kdeSteps + 1).map((i) => {
+      const x = xMin + (i / kdeSteps) * (xMax - xMin);
+      const density =
+        d3.mean(vals, (v) => {
+          const u = (x - v) / bw;
+          return Math.abs(u) <= 3.5 ? Math.exp(-0.5 * u * u) / (Math.sqrt(2 * Math.PI) * bw) : 0;
+        }) || 0;
+      const expectedCount = density * vals.length * binWidthAvg;
+      return [xScale(x), yScale(Math.min(yMax * 1.12, expectedCount))] as [number, number];
+    });
+
+    const kdePath = d3.line().curve(d3.curveBasis)(kdePoints);
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        variable: col,
+        n: desc.count,
+        mean: Number(desc.mean.toFixed(4)),
+        median: Number(desc.median.toFixed(4)),
+        sd: Number(desc.std.toFixed(4)),
+        skewness: Number(desc.skewness.toFixed(3)),
+      },
+      xLabelResolved: config.xLabel || cleanAxisName(col),
+      yLabelResolved: 'Observation Frequency (Count)',
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'histogram_kde',
+        xScale,
+        yScale,
+        bins,
+        kdePath,
+        summaryBadge: `n=${desc.count} | Mean=${desc.mean.toFixed(2)} ± ${desc.std.toFixed(2)}`,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 5. SCATTER PLOT + OLS LINEAR FIT + 95% CONFIDENCE BAND
+  // ------------------------------------------------------------------
+  if (normalizedType === 'scatter_regression') {
+    if (!hasCol(xCol) || !hasCol(yCol)) {
+      return fail(`Scatter + OLS plot requires valid numeric X ("${xCol || 'unset'}") and Y ("${yCol || 'unset'}") columns.`);
+    }
+    if (xCol === yCol) {
+      return fail('X and Y axes must reference distinct numerical variables for bivariate regression.');
+    }
+
+    const validPoints = data
+      .map((d) => ({
+        x: Number(d[xCol!]),
+        y: Number(d[yCol!]),
+        hue: hueCol && d[hueCol] !== null && d[hueCol] !== undefined ? String(d[hueCol]) : 'All',
+      }))
+      .filter((p) => !isNaN(p.x) && isFinite(p.x) && !isNaN(p.y) && isFinite(p.y));
+
+    if (validPoints.length < 3) {
+      return fail(`Scatter OLS regression requires at least 3 valid numeric pairs (found ${validPoints.length}).`);
+    }
+
+    const margin = { top: 48, right: 32, bottom: 68, left: 72 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const xMin = d3.min(validPoints, (d) => d.x)!;
+    const xMax = d3.max(validPoints, (d) => d.x)!;
+    const yMin = d3.min(validPoints, (d) => d.y)!;
+    const yMax = d3.max(validPoints, (d) => d.y)!;
+    const xPad = (xMax - xMin) * 0.08 || 1;
+    const yPad = (yMax - yMin) * 0.1 || 1;
+
+    const xScale = d3.scaleLinear().domain([xMin - xPad, xMax + xPad]).range([0, innerWidth]);
+    const yScale = d3.scaleLinear().domain([yMin - yPad, yMax + yPad]).range([innerHeight, 0]);
+
+    const xArr = validPoints.map((p) => p.x);
+    const yArr = validPoints.map((p) => p.y);
+    const reg = runLinearRegression(xArr, yArr, 0.05);
+    const corr = runCorrelation(xArr, yArr, 'pearson', 0.05);
+
+    const meanX = d3.mean(xArr)!;
+    const sxx = xArr.reduce((acc, xi) => acc + Math.pow(xi - meanX, 2), 0);
+    const seFitAt = (x0: number) => {
+      if (validPoints.length <= 2 || sxx <= 0) return 0;
+      const se = reg.stdError * Math.sqrt(1 / validPoints.length + Math.pow(x0 - meanX, 2) / sxx);
+      return 1.96 * se;
+    };
+
+    const bandSteps = 30;
+    const ciPoints = d3.range(bandSteps + 1).map((i) => {
+      const xv = xMin + (i / bandSteps) * (xMax - xMin);
+      const yHat = reg.slope * xv + reg.intercept;
+      const half = seFitAt(xv);
+      return { x: xv, lower: yHat - half, upper: yHat + half };
+    });
+
+    const areaGen = d3
+      .area<any>()
+      .x((d) => xScale(d.x))
+      .y0((d) => yScale(d.lower))
+      .y1((d) => yScale(d.upper));
+    const ciBandPath = areaGen(ciPoints) || '';
+
+    const hueGroups = Array.from(new Set(validPoints.map((p) => p.hue)));
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        n: validPoints.length,
+        slope: Number(reg.slope.toFixed(4)),
+        intercept: Number(reg.intercept.toFixed(4)),
+        rSquared: Number(reg.rSquared.toFixed(4)),
+        pearsonR: Number(corr.coefficient.toFixed(4)),
+        pValue: corr.pValue,
+        equation: `y = ${reg.slope.toFixed(3)}x ${reg.intercept >= 0 ? '+' : '-'} ${Math.abs(reg.intercept).toFixed(3)}`,
+      },
+      xLabelResolved: config.xLabel || cleanAxisName(xCol),
+      yLabelResolved: config.yLabel || cleanAxisName(yCol),
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'scatter_regression',
+        xScale,
+        yScale,
+        points: validPoints,
+        hueGroups,
+        hasHueLegend: hueCol && hueGroups.length > 1,
+        ciBandPath,
+        regressionLine: {
+          x1: xScale(xMin),
+          y1: yScale(reg.slope * xMin + reg.intercept),
+          x2: xScale(xMax),
+          y2: yScale(reg.slope * xMax + reg.intercept),
+          slope: reg.slope,
+          intercept: reg.intercept,
+          rSquared: reg.rSquared,
+          pValue: corr.pValue,
+          n: validPoints.length,
+        },
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 6. LINE GRAPH / TRAJECTORY PLOT
+  // ------------------------------------------------------------------
+  if (normalizedType === 'line_graph') {
+    if (!hasCol(xCol) || !hasCol(yCol)) {
+      return fail('Trajectory line plot requires valid sequential X and measured numerical Y columns.');
+    }
+    const validPoints = data
+      .map((d) => ({
+        x: Number(d[xCol!]),
+        y: Number(d[yCol!]),
+        hue: hueCol && d[hueCol] !== null && d[hueCol] !== undefined ? String(d[hueCol]) : 'Series',
+      }))
+      .filter((p) => !isNaN(p.x) && isFinite(p.x) && !isNaN(p.y) && isFinite(p.y))
+      .sort((a, b) => a.x - b.x);
+
+    if (validPoints.length < 2) return fail('Line trajectory requires at least 2 ordered numeric points.');
+
+    const margin = { top: 44, right: 32, bottom: 64, left: 72 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const xMin = d3.min(validPoints, (d) => d.x)!;
+    const xMax = d3.max(validPoints, (d) => d.x)!;
+    const yMin = d3.min(validPoints, (d) => d.y)!;
+    const yMax = d3.max(validPoints, (d) => d.y)!;
+    const xScale = d3.scaleLinear().domain([xMin, xMax === xMin ? xMin + 1 : xMax]).range([0, innerWidth]);
+    const yScale = d3.scaleLinear().domain([yMin - (yMax - yMin) * 0.08, yMax + (yMax - yMin) * 0.1]).range([innerHeight, 0]);
+
+    const hues = Array.from(new Set(validPoints.map((p) => p.hue)));
+    const lineGen = d3.line<any>().x((d) => xScale(d.x)).y((d) => yScale(d.y));
+    const lines = hues.map((h, idx) => {
+      const pts = validPoints.filter((p) => p.hue === h);
+      return {
+        hue: h,
+        path: lineGen(pts) || '',
+        points: pts,
+        color: palette.colors[idx % palette.colors.length],
+      };
+    });
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: { nPoints: validPoints.length, seriesCount: hues.length },
+      xLabelResolved: config.xLabel || cleanAxisName(xCol),
+      yLabelResolved: config.yLabel || cleanAxisName(yCol),
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: { type: 'line_graph', xScale, yScale, lines, hues },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 7. ROC CURVE (STRICTLY FROM SAVED ML MODEL PROBABILITIES / CURVE)
+  // ------------------------------------------------------------------
+  if (normalizedType === 'roc_curve') {
+    if (!mlEval || !Array.isArray(mlEval.rocCurve) || mlEval.rocCurve.length < 2) {
+      return fail(
+        'ROC Curve requires a trained binary classification model on the active dataset containing true holdout labels and predicted probabilities (Train or link a classifier in ML Lab).'
+      );
+    }
+
+    const margin = { top: 44, right: 32, bottom: 64, left: 72 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const xScale = d3.scaleLinear().domain([0, 1]).range([0, innerWidth]);
+    const yScale = d3.scaleLinear().domain([0, 1]).range([innerHeight, 0]);
+
+    const sortedPts = [...mlEval.rocCurve].sort((a, b) => a.fpr - b.fpr || a.tpr - b.tpr);
+    if (sortedPts[0].fpr > 0 || sortedPts[0].tpr > 0) sortedPts.unshift({ fpr: 0, tpr: 0, threshold: 1 });
+    const lastPt = sortedPts[sortedPts.length - 1];
+    if (lastPt.fpr < 1 || lastPt.tpr < 1) sortedPts.push({ fpr: 1, tpr: 1, threshold: 0 });
+
+    const rocPath = d3.line<any>().x((d) => xScale(d.fpr)).y((d) => yScale(d.tpr))(sortedPts) || '';
+    const areaPath =
+      d3
+        .area<any>()
+        .x((d) => xScale(d.fpr))
+        .y0(() => yScale(0))
+        .y1((d) => yScale(d.tpr))(sortedPts) || '';
+
+    const aucVal = mlEval.rocAuc !== undefined ? mlEval.rocAuc : 0;
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        modelId: mlEval.modelId,
+        modelName: mlEval.modelName,
+        algorithm: mlEval.algorithm,
+        targetColumn: mlEval.targetColumn,
+        positiveClass: mlEval.positiveClass,
+        negativeClass: mlEval.negativeClass,
+        testSize: mlEval.testSize,
+        rocAuc: aucVal,
+      },
+      xLabelResolved: 'False Positive Rate (1 - Specificity)',
+      yLabelResolved: 'True Positive Rate (Sensitivity)',
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'roc_curve',
+        xScale,
+        yScale,
+        rocPath,
+        areaPath,
+        auc: aucVal.toFixed(3),
+        modelName: mlEval.modelName || mlEval.algorithm || 'Classifier',
+        positiveClass: mlEval.positiveClass,
+        testSize: mlEval.testSize,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 8. CONFUSION MATRIX HEATMAP (STRICTLY ACTUAL VS PREDICTED CLASSES)
+  // ------------------------------------------------------------------
+  if (normalizedType === 'confusion_matrix') {
+    let cmLabels: string[] = [];
+    let cmMatrix: number[][] = [];
+    let cmTotal = 0;
+
+    if (mlEval?.confusionMatrix?.matrix && Array.isArray(mlEval.confusionMatrix.labels) && mlEval.confusionMatrix.labels.length >= 2) {
+      cmLabels = mlEval.confusionMatrix.labels;
+      cmMatrix = mlEval.confusionMatrix.matrix;
+      cmTotal = cmMatrix.reduce((s, r) => s + r.reduce((a, b) => a + b, 0), 0);
+    } else if (columnMappings.actualCol && columnMappings.predictedCol && hasCol(columnMappings.actualCol) && hasCol(columnMappings.predictedCol)) {
+      const actualVals = data.map((r) => String(r[columnMappings.actualCol!] ?? '')).filter(Boolean);
+      const predVals = data.map((r) => String(r[columnMappings.predictedCol!] ?? '')).filter(Boolean);
+      const labels = Array.from(new Set([...actualVals, ...predVals])).sort();
+      if (labels.length < 2 || labels.length > 10) {
+        return fail('Actual/Predicted columns must contain between 2 and 10 discrete class labels.');
+      }
+      cmLabels = labels;
+      cmMatrix = labels.map(() => new Array(labels.length).fill(0));
+      data.forEach((r) => {
+        const a = String(r[columnMappings.actualCol!] ?? '');
+        const p = String(r[columnMappings.predictedCol!] ?? '');
+        const ai = labels.indexOf(a);
+        const pi = labels.indexOf(p);
+        if (ai >= 0 && pi >= 0) cmMatrix[ai][pi]++;
+      });
+      cmTotal = cmMatrix.reduce((s, r) => s + r.reduce((a, b) => a + b, 0), 0);
+    } else {
+      return fail(
+        'Confusion Matrix Heatmap requires saved actual vs predicted holdout labels from a trained ML classification model (cannot substitute raw continuous predictors like "mean radius" against "diagnosis").'
+      );
+    }
+
+    if (cmTotal === 0) {
+      return fail('Confusion Matrix has zero evaluated holdout observations.');
+    }
+
+    const margin = { top: 46, right: 32, bottom: 72, left: 95 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const xScale = d3.scaleBand().domain(cmLabels).range([0, innerWidth]).padding(0.06);
+    const yScale = d3.scaleBand().domain(cmLabels).range([0, innerHeight]).padding(0.06);
+
+    const tn = cmLabels.length === 2 ? cmMatrix[0]?.[0] ?? 0 : undefined;
+    const fp = cmLabels.length === 2 ? cmMatrix[0]?.[1] ?? 0 : undefined;
+    const fn = cmLabels.length === 2 ? cmMatrix[1]?.[0] ?? 0 : undefined;
+    const tp = cmLabels.length === 2 ? cmMatrix[1]?.[1] ?? 0 : undefined;
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        modelId: mlEval?.modelId,
+        modelName: mlEval?.modelName,
+        targetColumn: mlEval?.targetColumn,
+        labels: cmLabels,
+        matrix: cmMatrix,
+        total: cmTotal,
+        tn,
+        fp,
+        fn,
+        tp,
+        accuracy: mlEval?.accuracy,
+        precision: mlEval?.precision,
+        recall: mlEval?.recall,
+        specificity: mlEval?.specificity,
+      },
+      xLabelResolved: `Predicted Class (${mlEval?.targetColumn || 'Label'})`,
+      yLabelResolved: `Actual Class (${mlEval?.targetColumn || 'Label'})`,
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'confusion_matrix',
+        xScale,
+        yScale,
+        labels: cmLabels,
+        matrix: cmMatrix,
+        total: cmTotal,
+        maxCellVal: Math.max(...cmMatrix.flat(), 1),
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 9. PCA 2D PROJECTION (REAL STANDARDIZED EIGENDECOMPOSITION via ml-matrix)
+  // ------------------------------------------------------------------
+  if (normalizedType === 'pca_plot') {
+    const requestedCols = Array.isArray(columnMappings.yColumns) && columnMappings.yColumns.length >= 3
+      ? columnMappings.yColumns.filter((c) => hasCol(c))
+      : getNumericColumns(data, true);
+
+    if (requestedCols.length < 3) {
+      return fail('PCA 2D Projection requires at least 3 continuous numerical predictor columns (excluding ID columns).');
+    }
+
+    const activeCols = requestedCols.slice(0, 30);
+    // Complete cases matrix with non-zero variance filtering
+    const completeRows = data.filter((r) =>
+      activeCols.every((c) => r[c] !== null && r[c] !== undefined && r[c] !== '' && !isNaN(Number(r[c])))
+    );
+    if (completeRows.length < 5) {
+      return fail(`PCA requires at least 5 complete multivariate observations (found ${completeRows.length}).`);
+    }
+
+    const usableCols: string[] = [];
+    const colMeans: number[] = [];
+    const colStds: number[] = [];
+
+    for (const c of activeCols) {
+      const vals = completeRows.map((r) => Number(r[c]));
+      const mean = d3.mean(vals) || 0;
+      const std = d3.deviation(vals) || 0;
+      if (std > 1e-9 && isFinite(std)) {
+        usableCols.push(c);
+        colMeans.push(mean);
+        colStds.push(std);
+      }
+    }
+
+    if (usableCols.length < 3) {
+      return fail('PCA requires at least 3 non-constant numeric features after zero-variance screening.');
+    }
+
+    const n = completeRows.length;
+    const d = usableCols.length;
+    const Z: number[][] = completeRows.map((r) =>
+      usableCols.map((c, j) => (Number(r[c]) - colMeans[j]) / colStds[j])
+    );
+
+    // Build d x d correlation matrix R = (Z^T Z) / (n - 1)
+    const ZMat = new Matrix(Z);
+    const corrMat = ZMat.transpose().mmul(ZMat).div(Math.max(1, n - 1));
+    const evd = new EigenvalueDecomposition(corrMat, { assumeSymmetric: true });
+    const evals = evd.realEigenvalues;
+    const evecMat = evd.eigenvectorMatrix;
+
+    const sortedIdx = evals
+      .map((val, i) => ({ val: Math.max(0, val), i }))
+      .sort((a, b) => b.val - a.val);
+
+    const totalVar = sortedIdx.reduce((acc, e) => acc + e.val, 0) || d;
+    const pc1Idx = sortedIdx[0].i;
+    const pc2Idx = sortedIdx[1].i;
+    const varPC1 = ((sortedIdx[0].val / totalVar) * 100).toFixed(1);
+    const varPC2 = ((sortedIdx[1].val / totalVar) * 100).toFixed(1);
+
+    const v1 = Array.from({ length: d }, (_, r) => evecMat.get(r, pc1Idx));
+    const v2 = Array.from({ length: d }, (_, r) => evecMat.get(r, pc2Idx));
+
+    const points = Z.map((row, rowIdx) => {
+      let pc1 = 0;
+      let pc2 = 0;
+      for (let j = 0; j < d; j++) {
+        pc1 += row[j] * v1[j];
+        pc2 += row[j] * v2[j];
+      }
+      const grp = hueCol && completeRows[rowIdx][hueCol] !== undefined ? String(completeRows[rowIdx][hueCol]) : 'All';
+      return { pc1, pc2, hue: grp };
+    });
+
+    const hues = Array.from(new Set(points.map((p) => p.hue)));
+    const margin = { top: 48, right: 32, bottom: 68, left: 72 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const minPC1 = d3.min(points, (p) => p.pc1)!;
+    const maxPC1 = d3.max(points, (p) => p.pc1)!;
+    const minPC2 = d3.min(points, (p) => p.pc2)!;
+    const maxPC2 = d3.max(points, (p) => p.pc2)!;
+    const pad1 = (maxPC1 - minPC1) * 0.1 || 1;
+    const pad2 = (maxPC2 - minPC2) * 0.1 || 1;
+
+    const xScale = d3.scaleLinear().domain([minPC1 - pad1, maxPC1 + pad1]).range([0, innerWidth]);
+    const yScale = d3.scaleLinear().domain([minPC2 - pad2, maxPC2 + pad2]).range([innerHeight, 0]);
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        nObservations: n,
+        nFeaturesStandardized: d,
+        featuresUsed: usableCols,
+        varianceExplainedPC1Pct: Number(varPC1),
+        varianceExplainedPC2Pct: Number(varPC2),
+        cumulativeVariancePct: Number((Number(varPC1) + Number(varPC2)).toFixed(1)),
+      },
+      xLabelResolved: `PC1 (${varPC1}% variance explained)`,
+      yLabelResolved: `PC2 (${varPC2}% variance explained)`,
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'pca_plot',
+        xScale,
+        yScale,
+        points,
+        hues,
+        hasHueLegend: Boolean(hueCol && hues.length > 1),
+        varPC1: `${varPC1}%`,
+        varPC2: `${varPC2}%`,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 10. CORRELATION MATRIX HEATMAP (PAIRWISE COMPLETE CASES)
+  // ------------------------------------------------------------------
+  if (normalizedType === 'heatmap_corr') {
+    const candidates = Array.isArray(columnMappings.yColumns) && columnMappings.yColumns.length >= 2
+      ? columnMappings.yColumns.filter((c) => hasCol(c))
+      : getNumericColumns(data, true);
+
+    const numericCols = candidates.slice(0, 8);
+    if (numericCols.length < 2) {
+      return fail('Correlation Matrix Heatmap requires at least 2 numerical predictor variables (excluding ID columns).');
+    }
+
+    const matrix: { col1: string; col2: string; r: number; n: number; i: number; j: number }[] = [];
+    for (let i = 0; i < numericCols.length; i++) {
+      for (let j = 0; j < numericCols.length; j++) {
+        const c1 = numericCols[i];
+        const c2 = numericCols[j];
+        const x: number[] = [];
+        const y: number[] = [];
+        for (const row of data) {
+          const vx = Number(row[c1]);
+          const vy = Number(row[c2]);
+          if (row[c1] !== null && row[c2] !== null && !isNaN(vx) && !isNaN(vy) && isFinite(vx) && isFinite(vy)) {
+            x.push(vx);
+            y.push(vy);
+          }
+        }
+        let rVal = i === j ? 1 : 0;
+        if (i !== j && x.length >= 3) {
+          try {
+            rVal = runCorrelation(x, y, 'pearson').coefficient;
+          } catch {}
+        }
+        matrix.push({ col1: c1, col2: c2, r: Math.round(rVal * 100) / 100, n: x.length, i, j });
+      }
+    }
+
+    const shortLabel = (s: string) => (s.length > 14 ? s.slice(0, 12) + '..' : s);
+    const margin = { top: 44, right: 64, bottom: 92, left: 112 };
+    const innerWidth = Math.max(140, width - margin.left - margin.right);
+    const innerHeight = Math.max(140, height - margin.top - margin.bottom);
+
+    const xScale = d3.scaleBand().domain(numericCols).range([0, innerWidth]).padding(0.04);
+    const yScale = d3.scaleBand().domain(numericCols).range([0, innerHeight]).padding(0.04);
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        variables: numericCols,
+        nObservations: data.length,
+        strongestPair: matrix
+          .filter((c) => c.i < c.j)
+          .sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0] || null,
+      },
+      xLabelResolved: 'Numerical Variables',
+      yLabelResolved: 'Numerical Variables',
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'heatmap_corr',
+        numericCols,
+        shortLabel,
+        matrix,
+        xScale,
+        yScale,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 11. 2D NUMERICAL MATRIX HEATMAP (Z-SCORED OBSERVATION/GROUP PROFILE)
+  // ------------------------------------------------------------------
+  if (normalizedType === 'heatmap') {
+    const numericCols = getNumericColumns(data, true).slice(0, 8);
+    if (numericCols.length < 2) {
+      return fail('2D Numerical Matrix Heatmap requires at least 2 continuous numeric columns.');
+    }
+
+    // Standardize Z-scores per column
+    const colStats = numericCols.map((c) => {
+      const vals = data.map((r) => Number(r[c])).filter((v) => !isNaN(v) && isFinite(v));
+      return { col: c, mean: d3.mean(vals) || 0, std: d3.deviation(vals) || 1 };
+    });
+
+    // Build stratified sample rows (up to 16 evenly spaced rows) so labels & annotations remain legible
+    const step = Math.max(1, Math.floor(data.length / 16));
+    const sampledIndices: number[] = [];
+    for (let i = 0; i < data.length && sampledIndices.length < 16; i += step) {
+      sampledIndices.push(i);
+    }
+
+    const rowLabels = sampledIndices.map((idx, k) => {
+      const r = data[idx];
+      const lbl = hueCol && r[hueCol] ? `${String(r[hueCol]).slice(0, 6)} #${idx + 1}` : `Obs #${idx + 1}`;
+      return `${lbl}`;
+    });
+
+    const cells: { rowLabel: string; col: string; z: number; raw: number }[] = [];
+    sampledIndices.forEach((dataIdx, rIdx) => {
+      const r = data[dataIdx];
+      colStats.forEach(({ col, mean, std }) => {
+        const raw = Number(r[col]);
+        const z = !isNaN(raw) && isFinite(raw) ? (raw - mean) / std : 0;
+        cells.push({ rowLabel: rowLabels[rIdx], col, z: Math.round(z * 100) / 100, raw });
+      });
+    });
+
+    const margin = { top: 44, right: 64, bottom: 92, left: 105 };
+    const innerWidth = Math.max(140, width - margin.left - margin.right);
+    const innerHeight = Math.max(140, height - margin.top - margin.bottom);
+
+    const xScale = d3.scaleBand().domain(numericCols).range([0, innerWidth]).padding(0.04);
+    const yScale = d3.scaleBand().domain(rowLabels).range([0, innerHeight]).padding(0.04);
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: { rowCountDisplayed: rowLabels.length, totalDatasetRows: data.length, features: numericCols, metric: 'Standardized Z-Score' },
+      xLabelResolved: 'Features (Standardized Z-Score)',
+      yLabelResolved: 'Stratified Sampled Observations',
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'heatmap',
+        numericCols,
+        rowLabels,
+        cells,
+        xScale,
+        yScale,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 12. VOLCANO PLOT (LOG2 FOLD CHANGE vs -LOG10 P-VALUE)
+  // ------------------------------------------------------------------
+  if (normalizedType === 'volcano') {
+    if (!hasCol(xCol) || !hasCol(yCol)) {
+      return fail('Volcano plot requires differential Fold Change column (X) and statistical p-value column (Y).');
+    }
+    const rawPVals = data.map((d) => Number(d[yCol!])).filter((v) => !isNaN(v));
+    if (rawPVals.length === 0 || rawPVals.some((p) => p < 0 || p > 1)) {
+      return fail(`Column "${yCol}" is not a valid p-value probability column (expected values within [0, 1]).`);
+    }
+
+    const pCutoff = config.volcanoCutoffs?.pValCutoff || 0.05;
+    const fcCutoff = config.volcanoCutoffs?.log2FcCutoff || 1.0;
+
+    const points = data
+      .filter((d) => !isNaN(Number(d[xCol!])) && !isNaN(Number(d[yCol!])))
+      .map((d, idx) => {
+        const log2Fc = Number(d[xCol!]);
+        const rawP = Math.max(1e-12, Number(d[yCol!]));
+        const negLogP = -Math.log10(rawP);
+        const isSig = rawP < pCutoff && Math.abs(log2Fc) >= fcCutoff;
+        return {
+          id: String(d.gene || d.feature || d.id || `Feature-${idx + 1}`),
+          log2Fc,
+          rawP,
+          negLogP,
+          status: isSig && log2Fc > 0 ? 'up' : isSig && log2Fc < 0 ? 'down' : 'ns',
+        };
+      });
+
+    if (points.length === 0) return fail('No valid numeric points for Volcano plot.');
+
+    const margin = { top: 44, right: 32, bottom: 64, left: 72 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const maxAbsFc = Math.max(2.5, (d3.max(points, (p) => Math.abs(p.log2Fc)) || 2) * 1.12);
+    const maxNegLogP = Math.max(3, (d3.max(points, (p) => p.negLogP) || 2) * 1.12);
+
+    const xScale = d3.scaleLinear().domain([-maxAbsFc, maxAbsFc]).range([0, innerWidth]);
+    const yScale = d3.scaleLinear().domain([0, maxNegLogP]).range([innerHeight, 0]);
+
+    const upCount = points.filter((p) => p.status === 'up').length;
+    const downCount = points.filter((p) => p.status === 'down').length;
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: { totalFeatures: points.length, upregulated: upCount, downregulated: downCount, pCutoff, fcCutoff },
+      xLabelResolved: config.xLabel || 'Log2 Fold Change',
+      yLabelResolved: config.yLabel || '-log10(p-value)',
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: { type: 'volcano', xScale, yScale, points, pCutoffNegLog: -Math.log10(pCutoff), fcCutoff, upCount, downCount },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 13. KAPLAN–MEIER SURVIVAL CURVE
+  // ------------------------------------------------------------------
+  if (normalizedType === 'kaplan_meier') {
+    if (!hasCol(xCol) || !hasCol(yCol)) {
+      return fail('Kaplan–Meier curve requires time-to-event (X) and binary event status (Y) columns.');
+    }
+    const lowerX = xCol!.toLowerCase();
+    const lowerY = yCol!.toLowerCase();
+    if (
+      !/(time|month|day|year|duration|followup|survival)/.test(lowerX) &&
+      !/(status|event|vital|death|censor|recurrence)/.test(lowerY)
+    ) {
+      return fail(
+        `Dataset columns X="${xCol}" and Y="${yCol}" do not represent survival time-to-event and event/censoring indicators.`
+      );
+    }
+
+    const records = data
+      .map((d) => {
+        const rawEv = d[yCol!];
+        const ev =
+          rawEv === 1 || rawEv === '1' || rawEv === true || String(rawEv).toLowerCase() === 'dead' || String(rawEv).toLowerCase() === 'event'
+            ? 1
+            : 0;
+        return {
+          time: Number(d[xCol!]),
+          event: ev,
+          group: hueCol && d[hueCol] !== undefined ? String(d[hueCol]) : 'Overall Cohort',
+        };
+      })
+      .filter((r) => !isNaN(r.time) && r.time >= 0);
+
+    if (records.length < 4) return fail('Kaplan–Meier curve requires at least 4 valid non-negative follow-up records.');
+
+    const margin = { top: 44, right: 32, bottom: 72, left: 72 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const maxTime = d3.max(records, (r) => r.time) || 1;
+    const xScale = d3.scaleLinear().domain([0, maxTime]).range([0, innerWidth]);
+    const yScale = d3.scaleLinear().domain([0, 1.05]).range([innerHeight, 0]);
+
+    const groupNames = Array.from(new Set(records.map((r) => r.group)));
+    const curves = groupNames.map((grp, idx) => {
+      const grpRecs = records.filter((r) => r.group === grp).sort((a, b) => a.time - b.time);
+      let nAtRisk = grpRecs.length;
+      let surv = 1.0;
+      const steps: { time: number; surv: number }[] = [{ time: 0, surv: 1.0 }];
+      const censoredPts: { x: number; y: number }[] = [];
+
+      const byTime = d3.group(grpRecs, (r) => r.time);
+      Array.from(byTime.keys())
+        .sort((a, b) => a - b)
+        .forEach((t) => {
+          const items = byTime.get(t)!;
+          const evs = items.filter((it) => it.event === 1).length;
+          const cens = items.filter((it) => it.event === 0).length;
+          if (evs > 0 && nAtRisk > 0) {
+            surv = surv * (1 - evs / nAtRisk);
+            steps.push({ time: t, surv });
+          }
+          if (cens > 0) censoredPts.push({ x: xScale(t), y: yScale(surv) });
+          nAtRisk -= evs + cens;
+        });
+
+      let stepPath = `M ${xScale(0)} ${yScale(1.0)} `;
+      for (let i = 1; i < steps.length; i++) {
+        stepPath += `H ${xScale(steps[i].time)} V ${yScale(steps[i].surv)} `;
+      }
+      stepPath += `H ${xScale(maxTime)} `;
+
+      return {
+        group: grp,
+        nInitial: grpRecs.length,
+        events: grpRecs.filter((r) => r.event === 1).length,
+        stepPath,
+        censoredPts,
+        color: palette.colors[idx % palette.colors.length],
+      };
+    });
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: { nSubjects: records.length, curves: curves.map((c) => ({ group: c.group, n: c.nInitial, events: c.events })) },
+      xLabelResolved: config.xLabel || cleanAxisName(xCol, 'Time'),
+      yLabelResolved: 'Survival Probability S(t)',
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: { type: 'kaplan_meier', xScale, yScale, curves, medianSurvY: yScale(0.5) },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 14. META-ANALYSIS / SUBGROUP EFFECT FOREST PLOT
+  // ------------------------------------------------------------------
+  if (normalizedType === 'forest_plot') {
+    if (!hasCol(xCol) || !hasCol(yCol)) {
+      return fail('Forest plot requires valid study/subgroup column (X) and continuous effect variable (Y).');
+    }
+
+    const groups = Array.from(
+      new Set(
+        data
+          .map((r) => r[xCol!])
+          .filter((v) => v !== null && v !== undefined && v !== '')
+          .map((v) => String(v))
+      )
+    ).slice(0, 12);
+
+    if (groups.length < 2) return fail('Forest plot requires at least 2 studies or subgroups.');
+
+    const rows = groups
+      .map((grp) => {
+        const vals = data
+          .filter((d) => String(d[xCol!]) === grp)
+          .map((d) => Number(d[yCol!]))
+          .filter((v) => !isNaN(v) && isFinite(v));
+        if (vals.length === 0) return null;
+        const desc = calculateDescriptive(vals);
+        const ciLower = desc.ci95Lower;
+        const ciUpper = desc.ci95Upper;
+        const weight = desc.sem > 0 ? 1 / (desc.sem * desc.sem) : 1;
+        return { group: grp, mean: desc.mean, sem: desc.sem, ciLower, ciUpper, n: desc.count, weight };
+      })
+      .filter(Boolean) as { group: string; mean: number; sem: number; ciLower: number; ciUpper: number; n: number; weight: number }[];
+
+    if (rows.length < 2) return fail('Insufficient subgroup numeric records for Forest plot.');
+
+    const sumW = rows.reduce((a, r) => a + r.weight, 0) || 1;
+    const pooledMean = rows.reduce((a, r) => a + r.mean * r.weight, 0) / sumW;
+    const pooledSe = Math.sqrt(1 / sumW);
+    const pooledLower = pooledMean - 1.96 * pooledSe;
+    const pooledUpper = pooledMean + 1.96 * pooledSe;
+
+    const domainLabels = [...rows.map((r) => r.group), 'Pooled Estimate'];
+    const margin = { top: 44, right: 32, bottom: 64, left: 110 };
+    const innerWidth = Math.max(120, width - margin.left - margin.right);
+    const innerHeight = Math.max(120, height - margin.top - margin.bottom);
+
+    const yScale = d3.scaleBand().domain(domainLabels).range([0, innerHeight]).padding(0.35);
+    const allMin = Math.min(0, d3.min(rows, (r) => r.ciLower) ?? 0, pooledLower);
+    const allMax = Math.max(0, d3.max(rows, (r) => r.ciUpper) ?? 1, pooledUpper);
+    const pad = (allMax - allMin) * 0.12 || 1;
+    const xScale = d3.scaleLinear().domain([allMin - pad, allMax + pad]).range([0, innerWidth]);
+
+    const plottedRows = rows.map((r) => ({ ...r, yPos: (yScale(r.group) || 0) + yScale.bandwidth() / 2 }));
+
+    return {
+      valid: true,
+      warnings,
+      normalizedType,
+      statistics: {
+        subgroups: rows.length,
+        pooledEstimate: Number(pooledMean.toFixed(4)),
+        pooledCI95: [Number(pooledLower.toFixed(4)), Number(pooledUpper.toFixed(4))],
+      },
+      xLabelResolved: `${cleanAxisName(yCol)} Estimate (95% CI)`,
+      yLabelResolved: cleanAxisName(xCol),
+      margin,
+      innerWidth,
+      innerHeight,
+      preset,
+      palette,
+      chart: {
+        type: 'forest_plot',
+        xScale,
+        yScale,
+        rows: plottedRows,
+        pooled: {
+          mean: pooledMean,
+          ciLower: pooledLower,
+          ciUpper: pooledUpper,
+          yPos: (yScale('Pooled Estimate') || 0) + yScale.bandwidth() / 2,
+        },
+        nullLineX: xScale(0),
+      },
+    };
+  }
+
+  return fail(`Unsupported chart topology "${rawChartType}".`);
+}
+
+/**
+ * Generates an accurate scientific caption from computed figure geometry & statistics.
+ */
+export function buildFigureCaptionFromGeometry(
+  title: string,
+  geom: FigureComputationResult
+): string {
+  const { normalizedType, statistics, xLabelResolved, yLabelResolved, preset } = geom;
+  const s = statistics || {};
+
+  if (!geom.valid) {
+    return `Validation blocked: ${geom.error || 'Incompatible dataset mapping.'}`;
+  }
+
+  switch (normalizedType) {
+    case 'box_jitter': {
+      const grpTxt = Array.isArray(s.groups)
+        ? s.groups.map((g: any) => `${g.group} (n=${g.n}, med=${g.median})`).join('; ')
+        : '';
+      const testTxt = s.statTest ? ` ${s.statTest.test}: p = ${s.statTest.pValue < 0.001 ? '< 0.001' : s.statTest.pValue.toFixed(4)}.` : '';
+      return `${title}. Box-and-whisker comparison of ${yLabelResolved} across ${xLabelResolved} cohorts [${grpTxt}]. Boxes span Q1–Q3 (IQR), horizontal bars mark medians, whiskers reflect Tukey 1.5×IQR bounds, and points plot observed individuals.${testTxt} (${preset.name} spec).`;
+    }
+    case 'grouped_bar_error':
+    case 'bar': {
+      const barTxt = Array.isArray(s.bars)
+        ? s.bars
+            .slice(0, 6)
+            .map((b: any) => `${b.group}${b.subgroup ? ` [${b.subgroup}]` : ''}: ${b.mean.toFixed(2)} ± ${b.sem.toFixed(2)} (n=${b.n})`)
+            .join('; ')
+        : '';
+      return `${title}. Error-bar plot reporting exact arithmetic means ± standard error of the mean (SEM) for ${yLabelResolved} stratified by ${xLabelResolved} [${barTxt}].`;
+    }
+    case 'violin': {
+      const vTxt = Array.isArray(s.groups)
+        ? s.groups.map((g: any) => `${g.group} (n=${g.n}, median=${g.median})`).join('; ')
+        : '';
+      return `${title}. Violin distribution comparing kernel density envelopes (Silverman bandwidth), internal IQR quartile boxes, and medians of ${yLabelResolved} by ${xLabelResolved} [${vTxt}].`;
+    }
+    case 'histogram_kde':
+      return `${title}. Empirical histogram with overlaid Gaussian KDE density curve for ${s.variable || xLabelResolved} across n=${s.n} observations (mean=${s.mean}, median=${s.median}, SD=${s.sd}, skewness=${s.skewness}).`;
+    case 'scatter_regression':
+      return `${title}. Bivariate OLS linear regression across n=${s.n} complete pairs: ${s.equation} (R² = ${s.rSquared}, Pearson r = ${s.pearsonR}, p = ${s.pValue < 0.001 ? '< 0.001' : s.pValue?.toFixed(4)}). Shaded band indicates the 95% confidence interval of the linear fit.`;
+    case 'line_graph':
+      return `${title}. Sequential trajectory plot of ${yLabelResolved} across ${xLabelResolved} (${s.nPoints} observations, ${s.seriesCount} series).`;
+    case 'roc_curve':
+      return `${title}. Receiver Operating Characteristic (ROC) curve evaluated on holdout test set (N=${s.testSize ?? '—'}, target="${s.targetColumn || 'target'}", algorithm=${s.algorithm || 'classifier'}). Area Under the Curve: AUC = ${Number(s.rocAuc || 0).toFixed(3)}. Dashed diagonal denotes chance discrimination (AUC = 0.500).`;
+    case 'confusion_matrix':
+      return `${title}. Holdout classification confusion matrix (N=${s.total}, target="${s.targetColumn || 'target'}"). Cells display exact counts, row percentages, and overall percentages across true vs predicted classes (${(s.labels || []).join(' vs ')}).`;
+    case 'pca_plot':
+      return `${title}. Standardized Principal Component Analysis (PCA) of ${s.nObservations} observations across ${s.nFeaturesStandardized} numeric predictors. PC1 explains ${s.varianceExplainedPC1Pct}% and PC2 explains ${s.varianceExplainedPC2Pct}% of variance (${s.cumulativeVariancePct}% cumulative).`;
+    case 'heatmap_corr':
+      return `${title}. Pairwise Pearson correlation matrix across ${s.variables?.length || 0} numeric variables (N=${s.nObservations}, ID columns excluded).${s.strongestPair ? ` Strongest pair: ${s.strongestPair.col1} vs ${s.strongestPair.col2} (r = ${s.strongestPair.r}).` : ''}`;
+    case 'heatmap':
+      return `${title}. Two-dimensional standardized Z-score heatmap across ${s.features?.length || 0} variables and ${s.rowCountDisplayed} stratified observations sampled from N=${s.totalDatasetRows}.`;
+    case 'volcano':
+      return `${title}. Volcano plot across ${s.totalFeatures} features (|Log2FC| ≥ ${s.fcCutoff}, p < ${s.pCutoff}): ${s.upregulated} upregulated, ${s.downregulated} downregulated.`;
+    case 'kaplan_meier':
+      return `${title}. Kaplan–Meier survival curve (N=${s.nSubjects}) with right-censored markers.`;
+    case 'forest_plot':
+      return `${title}. Meta-analysis forest plot across ${s.subgroups} subgroups showing 95% CI whiskers and pooled estimate = ${s.pooledEstimate} [${s.pooledCI95?.[0]}, ${s.pooledCI95?.[1]}].`;
+    default:
+      return title;
+  }
+}
+
+/**
+ * Mandatory Pre-Publication Consistency Validation Engine (Section 11).
+ */
+export function validateFigureForPublication(params: {
+  figure: any;
+  activeProjectId: string;
+  activeDataset: any;
+  datasetRows: Record<string, any>[];
+  associatedMlModel?: any;
+  figureNumber: number;
+  seenFigureIds: Set<string>;
+  seenFigureNumbers: Set<number>;
+}): { valid: boolean; errors: string[]; warnings: string[]; geometry?: FigureComputationResult } {
+  const { figure, activeProjectId, activeDataset, datasetRows, associatedMlModel, figureNumber, seenFigureIds, seenFigureNumbers } = params;
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (!figure?.id) errors.push('Missing unique Figure ID.');
+  else if (seenFigureIds.has(figure.id)) errors.push(`Duplicate Figure ID detected: ${figure.id}`);
+  seenFigureIds.add(figure?.id || '');
+
+  if (seenFigureNumbers.has(figureNumber)) errors.push(`Duplicate Figure Number: Figure ${figureNumber}`);
+  seenFigureNumbers.add(figureNumber);
+
+  if (figure.projectId && figure.projectId !== activeProjectId) {
+    errors.push(`Project mismatch: figure belongs to project ${figure.projectId}, not active project ${activeProjectId}.`);
+  }
+
+  if (activeDataset && figure.datasetId && figure.datasetId !== activeDataset.id) {
+    errors.push(
+      `Dataset mismatch: Figure "${figure.title}" belongs to another dataset (${figure.datasetId}) rather than active dataset "${activeDataset.name}" (${activeDataset.id}).`
+    );
+  }
+
+  let fConfig: ScientificFigureConfig = {};
+  let fMappings: ColumnMappings = {};
+  try {
+    fConfig = typeof figure.figureConfig === 'string' ? JSON.parse(figure.figureConfig) : figure.figureConfig || {};
+    fMappings = typeof figure.columnMappings === 'string' ? JSON.parse(figure.columnMappings) : figure.columnMappings || {};
+  } catch {
+    errors.push('Invalid JSON in figure configuration or column mappings.');
+  }
+
+  if (associatedMlModel) {
+    const freshSnap = buildMlEvaluationSnapshot(associatedMlModel);
+    if (freshSnap) fConfig.mlEvaluation = freshSnap;
+  }
+
+  const geom = computeFigureGeometry({
+    chartType: figure.chartType,
+    data: datasetRows,
+    columnMappings: fMappings,
+    journalPreset: figure.journalPreset || 'nature',
+    colorPalette: figure.colorPalette || 'grayscale',
+    config: fConfig,
+  });
+
+  if (!geom.valid) {
+    errors.push(geom.error || 'Figure geometry validation failed.');
+  }
+  warnings.push(...geom.warnings);
+
+  // Additional strict ML validation checks when chart is ML diagnostic
+  if (geom.normalizedType === 'roc_curve' || geom.normalizedType === 'confusion_matrix') {
+    const ml = extractMlEvaluationFromConfig(fConfig);
+    if (!ml) {
+      errors.push('ML figure lacks linked saved ML evaluation snapshot.');
+    } else {
+      if (!ml.targetColumn) warnings.push('ML target variable name not recorded on figure metadata.');
+      if (associatedMlModel) {
+        let modelMetrics: any = {};
+        try {
+          modelMetrics =
+            typeof associatedMlModel.metrics === 'string'
+              ? JSON.parse(associatedMlModel.metrics)
+              : associatedMlModel.metrics || {};
+        } catch {}
+
+        if (ml.targetColumn && associatedMlModel.targetColumn && ml.targetColumn !== associatedMlModel.targetColumn) {
+          errors.push(`Target mismatch: Figure has "${ml.targetColumn}", model has "${associatedMlModel.targetColumn}".`);
+        }
+        if (
+          modelMetrics.confusionMatrix?.total !== undefined &&
+          ml.confusionMatrix?.total !== undefined &&
+          modelMetrics.confusionMatrix.total !== ml.confusionMatrix.total
+        ) {
+          errors.push(`Holdout N mismatch between figure (${ml.confusionMatrix.total}) and ML model (${modelMetrics.confusionMatrix.total}).`);
+        }
+        if (
+          modelMetrics.rocAuc !== undefined &&
+          ml.rocAuc !== undefined &&
+          Math.abs(Number(modelMetrics.rocAuc) - Number(ml.rocAuc)) > 0.002
+        ) {
+          errors.push(`ROC-AUC mismatch between figure (${ml.rocAuc}) and ML model (${modelMetrics.rocAuc}).`);
+        }
+      }
+    }
+  }
+
+  // Axis label check
+  const rowCols = datasetRows.length > 0 ? new Set(Object.keys(datasetRows[0])) : new Set<string>();
+  if (rowCols.size > 0) {
+    if (fMappings.x && !rowCols.has(fMappings.x) && geom.normalizedType !== 'roc_curve' && geom.normalizedType !== 'confusion_matrix' && geom.normalizedType !== 'pca_plot' && geom.normalizedType !== 'heatmap_corr' && geom.normalizedType !== 'heatmap') {
+      errors.push(`Mapped X variable "${fMappings.x}" does not exist in active dataset.`);
+    }
+    if (fMappings.y && !rowCols.has(fMappings.y) && geom.normalizedType !== 'histogram_kde' && geom.normalizedType !== 'roc_curve' && geom.normalizedType !== 'confusion_matrix' && geom.normalizedType !== 'pca_plot' && geom.normalizedType !== 'heatmap_corr' && geom.normalizedType !== 'heatmap') {
+      errors.push(`Mapped Y variable "${fMappings.y}" does not exist in active dataset.`);
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings,
+    geometry: geom,
+  };
+}

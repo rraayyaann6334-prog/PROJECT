@@ -3,8 +3,14 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Plus, Check, FlaskConical, Layers } from 'lucide-react';
+import { ArrowLeft, Plus, Check, FlaskConical, Layers, AlertTriangle } from 'lucide-react';
 import { JOURNAL_PRESETS } from '@/lib/journal-presets';
+import AuthorManagerSection from '@/components/projects/AuthorManagerSection';
+import {
+  AuthorInput,
+  createEmptyAuthor,
+  validateAuthors,
+} from '@/lib/author-utils';
 
 export default function CreateProjectPage() {
   const router = useRouter();
@@ -13,6 +19,10 @@ export default function CreateProjectPage() {
   const [fieldOfStudy, setFieldOfStudy] = useState('Biomedical Sciences');
   const [targetJournal, setTargetJournal] = useState('nature');
   const [seedSample, setSeedSample] = useState<'none' | 'clinical_trial' | 'gene_expression' | 'perovskite_solar'>('clinical_trial');
+  const [authors, setAuthors] = useState<AuthorInput[]>([createEmptyAuthor()]);
+  const [showAuthorEmail, setShowAuthorEmail] = useState(true);
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const fields = [
@@ -28,10 +38,28 @@ export default function CreateProjectPage() {
     'General Scientific Research',
   ];
 
+  const authorValidation = validateAuthors(authors, { requireAtLeastOne: true });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
     if (!title.trim()) {
-      alert('Please enter a project title');
+      setFormError('Please enter a project title.');
+      return;
+    }
+
+    const currentValidation = validateAuthors(authors, { requireAtLeastOne: true });
+    if (!currentValidation.valid) {
+      setShowValidationErrors(true);
+      const firstFieldErr = Object.values(currentValidation.fieldErrors)
+        .flatMap((fe) => Object.values(fe))
+        .find(Boolean);
+      setFormError(
+        firstFieldErr ||
+          currentValidation.globalErrors[0] ||
+          'Please complete required researcher and author details.'
+      );
       return;
     }
 
@@ -48,6 +76,8 @@ export default function CreateProjectPage() {
           fieldOfStudy,
           targetJournal: selectedPreset.name,
           tags: [fieldOfStudy.toLowerCase(), selectedPreset.id],
+          authors,
+          showAuthorEmail,
         }),
       });
 
@@ -65,37 +95,37 @@ export default function CreateProjectPage() {
 
       router.push(`/projects/${project.id}`);
     } catch (err: any) {
-      alert(err.message || 'Creation error');
+      setFormError(err.message || 'Creation error');
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-4xl mx-auto px-5 sm:px-8 py-10 space-y-6">
       <Link
         href="/projects"
-        className="inline-flex items-center gap-1.5 text-xs font-mono text-neutral-600 hover:text-black transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-mono text-neutral-500 hover:text-[#0A0A0A] transition-colors"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>BACK TO PROJECTS</span>
       </Link>
 
-      <div className="border-b-2 border-[#111111] pb-4">
-        <div className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1">
+      <div className="border-b border-neutral-200 pb-5">
+        <div className="text-[11px] font-mono font-medium text-neutral-500 uppercase tracking-widest mb-1.5">
           NEW INVESTIGATION
         </div>
-        <h1 className="text-3xl font-black text-[#111111] uppercase tracking-tight">
-          INITIALIZE RESEARCH PROJECT
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0A0A0A] tracking-tight">
+          Initialize Research Project
         </h1>
-        <p className="text-xs text-neutral-600 font-mono mt-1">
+        <p className="text-xs text-neutral-500 font-mono mt-1.5">
           Sets up local SQLite records, file directories on your drive, and journal compliance rules.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Project Title */}
-        <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
-          <label className="block text-xs font-mono font-bold text-[#111111] uppercase tracking-wider">
+        <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.08)] space-y-4">
+          <label className="block text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider">
             PROJECT TITLE *
           </label>
           <input
@@ -104,16 +134,16 @@ export default function CreateProjectPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Kinase Inhibitor Efficacy on Inflammatory Biomarkers..."
-            className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-sm font-medium focus:outline-none focus:border-[#0A0A0A]"
           />
 
-          <label className="block text-xs font-mono font-bold text-[#111111] uppercase tracking-wider pt-2">
+          <label className="block text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider pt-2">
             RESEARCH FIELD OF STUDY
           </label>
           <select
             value={fieldOfStudy}
             onChange={(e) => setFieldOfStudy(e.target.value)}
-            className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
           >
             {fields.map((f) => (
               <option key={f} value={f}>
@@ -122,7 +152,7 @@ export default function CreateProjectPage() {
             ))}
           </select>
 
-          <label className="block text-xs font-mono font-bold text-[#111111] uppercase tracking-wider pt-2">
+          <label className="block text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider pt-2">
             ABSTRACT / PROBLEM STATEMENT
           </label>
           <textarea
@@ -130,16 +160,30 @@ export default function CreateProjectPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Outline research hypotheses, experimental cohort parameters, and target significance criteria..."
-            className="w-full px-3 py-2 bg-[#F7F7F2] border border-[#111111] text-xs focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs focus:outline-none focus:border-[#0A0A0A]"
           />
         </div>
 
+        {/* Researcher & Author Information */}
+        <AuthorManagerSection
+          authors={authors}
+          onChange={(next) => {
+            setAuthors(next);
+            if (formError) setFormError(null);
+          }}
+          showAuthorEmail={showAuthorEmail}
+          onToggleShowEmail={setShowAuthorEmail}
+          validation={authorValidation}
+          showValidationErrors={showValidationErrors}
+          allowEmpty={false}
+        />
+
         {/* Target Journal Preset Selection */}
-        <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-3">
-          <label className="block text-xs font-mono font-bold text-[#111111] uppercase tracking-wider">
+        <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.08)] space-y-3">
+          <label className="block text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider">
             TARGET PUBLICATION PRESET
           </label>
-          <p className="text-xs text-neutral-600">
+          <p className="text-xs text-neutral-500">
             Automatically applies exact column widths (89mm/183mm), typography standards, and line weight rules to all generated figures and reports.
           </p>
 
@@ -150,15 +194,15 @@ export default function CreateProjectPage() {
                 <div
                   key={preset.id}
                   onClick={() => setTargetJournal(preset.id)}
-                  className={`p-3 border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                     isSelected
-                      ? 'bg-[#111111] text-white border-black shadow-[3px_3px_0px_#FFE500]'
-                      : 'bg-[#F7F7F2] text-neutral-800 border-neutral-300 hover:border-black'
+                      ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-sm'
+                      : 'bg-[#FAFAFA] text-neutral-800 border-neutral-200 hover:border-[#0A0A0A]'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-extrabold text-xs">{preset.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#FFE500]" />}
+                    <span className="font-bold text-xs">{preset.name}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
                   </div>
                   <div className="text-[10px] font-mono text-neutral-400">
                     {preset.singleColWidthMm} mm (Single) / {preset.doubleColWidthMm} mm
@@ -173,18 +217,18 @@ export default function CreateProjectPage() {
         </div>
 
         {/* Instant Starter Dataset Pre-loading */}
-        <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-3">
-          <label className="block text-xs font-mono font-bold text-[#111111] uppercase tracking-wider flex items-center gap-2">
-            <FlaskConical className="w-4 h-4 text-[#111111]" />
+        <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.08)] space-y-3">
+          <label className="block text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider flex items-center gap-2">
+            <FlaskConical className="w-4 h-4 text-[#0A0A0A]" />
             <span>INITIALIZE WITH SCIENTIFIC DATASET</span>
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label
-              className={`p-3 border flex items-start gap-2.5 cursor-pointer ${
+              className={`p-3.5 rounded-xl border flex items-start gap-2.5 cursor-pointer transition-all ${
                 seedSample === 'clinical_trial'
-                  ? 'bg-[#F7F7F2] border-black shadow-[2px_2px_0px_#111111]'
-                  : 'bg-white border-neutral-200'
+                  ? 'bg-[#FAFAFA] border-[#0A0A0A] shadow-xs'
+                  : 'bg-white border-neutral-200 hover:border-neutral-400'
               }`}
             >
               <input
@@ -192,23 +236,23 @@ export default function CreateProjectPage() {
                 name="seed"
                 checked={seedSample === 'clinical_trial'}
                 onChange={() => setSeedSample('clinical_trial')}
-                className="mt-0.5"
+                className="mt-0.5 accent-[#0A0A0A]"
               />
               <div>
-                <div className="text-xs font-bold text-[#111111]">
+                <div className="text-xs font-bold text-[#0A0A0A]">
                   Clinical Drug Efficacy (N = 80)
                 </div>
-                <div className="text-[10px] text-neutral-600 mt-0.5">
+                <div className="text-[11px] text-neutral-500 mt-0.5">
                   Pre-loads t-test, Box/Jitter figure, and Logistic Regression responder model.
                 </div>
               </div>
             </label>
 
             <label
-              className={`p-3 border flex items-start gap-2.5 cursor-pointer ${
+              className={`p-3.5 rounded-xl border flex items-start gap-2.5 cursor-pointer transition-all ${
                 seedSample === 'gene_expression'
-                  ? 'bg-[#F7F7F2] border-black shadow-[2px_2px_0px_#111111]'
-                  : 'bg-white border-neutral-200'
+                  ? 'bg-[#FAFAFA] border-[#0A0A0A] shadow-xs'
+                  : 'bg-white border-neutral-200 hover:border-neutral-400'
               }`}
             >
               <input
@@ -216,23 +260,23 @@ export default function CreateProjectPage() {
                 name="seed"
                 checked={seedSample === 'gene_expression'}
                 onChange={() => setSeedSample('gene_expression')}
-                className="mt-0.5"
+                className="mt-0.5 accent-[#0A0A0A]"
               />
               <div>
-                <div className="text-xs font-bold text-[#111111]">
+                <div className="text-xs font-bold text-[#0A0A0A]">
                   Cancer Gene Expression (N = 60)
                 </div>
-                <div className="text-[10px] text-neutral-600 mt-0.5">
+                <div className="text-[11px] text-neutral-500 mt-0.5">
                   RNA-seq TP53, EGFR, MYC oncogenes across tumor stages.
                 </div>
               </div>
             </label>
 
             <label
-              className={`p-3 border flex items-start gap-2.5 cursor-pointer ${
+              className={`p-3.5 rounded-xl border flex items-start gap-2.5 cursor-pointer transition-all ${
                 seedSample === 'perovskite_solar'
-                  ? 'bg-[#F7F7F2] border-black shadow-[2px_2px_0px_#111111]'
-                  : 'bg-white border-neutral-200'
+                  ? 'bg-[#FAFAFA] border-[#0A0A0A] shadow-xs'
+                  : 'bg-white border-neutral-200 hover:border-neutral-400'
               }`}
             >
               <input
@@ -240,23 +284,23 @@ export default function CreateProjectPage() {
                 name="seed"
                 checked={seedSample === 'perovskite_solar'}
                 onChange={() => setSeedSample('perovskite_solar')}
-                className="mt-0.5"
+                className="mt-0.5 accent-[#0A0A0A]"
               />
               <div>
-                <div className="text-xs font-bold text-[#111111]">
+                <div className="text-xs font-bold text-[#0A0A0A]">
                   Perovskite Solar Cells (N = 75)
                 </div>
-                <div className="text-[10px] text-neutral-600 mt-0.5">
+                <div className="text-[11px] text-neutral-500 mt-0.5">
                   Thin-film optoelectronics, bandgap vs efficiency analysis.
                 </div>
               </div>
             </label>
 
             <label
-              className={`p-3 border flex items-start gap-2.5 cursor-pointer ${
+              className={`p-3.5 rounded-xl border flex items-start gap-2.5 cursor-pointer transition-all ${
                 seedSample === 'none'
-                  ? 'bg-[#F7F7F2] border-black shadow-[2px_2px_0px_#111111]'
-                  : 'bg-white border-neutral-200'
+                  ? 'bg-[#FAFAFA] border-[#0A0A0A] shadow-xs'
+                  : 'bg-white border-neutral-200 hover:border-neutral-400'
               }`}
             >
               <input
@@ -264,13 +308,13 @@ export default function CreateProjectPage() {
                 name="seed"
                 checked={seedSample === 'none'}
                 onChange={() => setSeedSample('none')}
-                className="mt-0.5"
+                className="mt-0.5 accent-[#0A0A0A]"
               />
               <div>
-                <div className="text-xs font-bold text-[#111111]">
+                <div className="text-xs font-bold text-[#0A0A0A]">
                   Empty Project (Upload Own CSV/Excel)
                 </div>
-                <div className="text-[10px] text-neutral-600 mt-0.5">
+                <div className="text-[11px] text-neutral-500 mt-0.5">
                   Start with a clean slate to upload your own laboratory data.
                 </div>
               </div>
@@ -278,20 +322,27 @@ export default function CreateProjectPage() {
           </div>
         </div>
 
+        {formError && (
+          <div className="p-3.5 bg-neutral-100 border border-[#0A0A0A] rounded-xl text-xs font-mono font-semibold text-[#0A0A0A] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#0A0A0A] shrink-0" />
+            <span>{formError}</span>
+          </div>
+        )}
+
         {/* Submit Button */}
         <div className="flex items-center justify-end gap-3 pt-2">
           <Link
             href="/projects"
-            className="px-4 py-2 bg-white text-[#111111] text-xs font-bold border border-black"
+            className="px-5 py-2.5 rounded-full bg-white text-[#0A0A0A] text-xs font-semibold border border-neutral-300 hover:border-[#0A0A0A] transition-colors"
           >
-            CANCEL
+            Cancel
           </Link>
           <button
             type="submit"
             disabled={submitting}
-            className="px-6 py-2.5 bg-[#FFE500] text-[#111111] text-xs font-black border-2 border-black shadow-[3px_3px_0px_#111111] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all disabled:opacity-50"
+            className="px-7 py-3 rounded-full bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 hover:-translate-y-0.5 transition-all shadow-xs disabled:opacity-50"
           >
-            {submitting ? 'INITIALIZING PROJECT...' : 'INITIALIZE PROJECT →'}
+            {submitting ? 'Initializing Project...' : 'Initialize Project →'}
           </button>
         </div>
       </form>

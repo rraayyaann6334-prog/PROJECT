@@ -10,7 +10,7 @@ export async function GET(
     const figure = await prisma.scientificFigure.findUnique({
       where: { id },
       include: {
-        dataset: { select: { id: true, name: true } },
+        dataset: { select: { id: true, name: true, rowCount: true, columnCount: true } },
       },
     });
 
@@ -36,12 +36,43 @@ export async function PUT(
       where: { id },
       data: {
         title: body.title,
+        caption: body.caption !== undefined ? body.caption : undefined,
+        mlModelId: body.mlModelId !== undefined ? body.mlModelId : undefined,
         chartType: body.chartType,
         journalPreset: body.journalPreset,
         colorPalette: body.colorPalette,
-        columnMappings: body.columnMappings ? JSON.stringify(body.columnMappings) : undefined,
-        figureConfig: body.figureConfig ? JSON.stringify(body.figureConfig) : undefined,
+        columnMappings: body.columnMappings
+          ? typeof body.columnMappings === 'string'
+            ? body.columnMappings
+            : JSON.stringify(body.columnMappings)
+          : undefined,
+        figureConfig: body.figureConfig
+          ? typeof body.figureConfig === 'string'
+            ? body.figureConfig
+            : JSON.stringify(body.figureConfig)
+          : undefined,
+        statisticsJson: body.statisticsJson
+          ? typeof body.statisticsJson === 'string'
+            ? body.statisticsJson
+            : JSON.stringify(body.statisticsJson)
+          : undefined,
+        validationJson: body.validationJson
+          ? typeof body.validationJson === 'string'
+            ? body.validationJson
+            : JSON.stringify(body.validationJson)
+          : undefined,
+        rendererVersion: body.rendererVersion || '2.0.0',
         svgContent: body.svgContent,
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        projectId: updated.projectId,
+        action: 'FIGURE_UPDATED',
+        entityType: 'ScientificFigure',
+        entityId: updated.id,
+        details: JSON.stringify({ title: updated.title, chartType: updated.chartType }),
       },
     });
 
@@ -57,8 +88,22 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const existing = await prisma.scientificFigure.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ error: 'Figure not found' }, { status: 404 });
+    }
     await prisma.scientificFigure.delete({
       where: { id },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        projectId: existing.projectId,
+        action: 'FIGURE_DELETED',
+        entityType: 'ScientificFigure',
+        entityId: id,
+        details: JSON.stringify({ title: existing.title }),
+      },
     });
 
     return NextResponse.json({ success: true, deletedId: id });
@@ -66,4 +111,3 @@ export async function DELETE(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
-

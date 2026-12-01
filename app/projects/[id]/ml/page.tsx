@@ -198,46 +198,46 @@ export default function MachineLearningLabPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-8">
       {/* Top Header */}
-      <div className="border-b-2 border-[#111111] pb-4">
-        <div className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1">
+      <div className="border-b border-neutral-200 pb-5">
+        <div className="text-[11px] font-mono font-medium text-neutral-500 uppercase tracking-widest mb-1.5">
           LOCAL SCIENTIFIC MACHINE LEARNING
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-[#111111] uppercase tracking-tight">
-          MACHINE LEARNING EVALUATION LAB
+        <h1 className="text-3xl font-extrabold text-[#0A0A0A] tracking-tight">
+          Machine Learning Evaluation Lab
         </h1>
-        <p className="text-xs text-neutral-600 font-mono mt-1">
-          Classification, regression, and clustering algorithms running purely in your local browser runtime.
+        <p className="text-xs text-neutral-500 font-mono mt-1">
+          Classification, regression, and clustering algorithms running purely in your local runtime.
         </p>
       </div>
 
       {mlError && (
-        <div className="bg-[#FFF5F5] border-2 border-red-600 p-4 flex items-center justify-between text-xs font-mono font-bold text-red-700 shadow-[2px_2px_0px_#dc2626]">
+        <div className="bg-neutral-100 border border-[#0A0A0A] rounded-xl p-4 flex items-center justify-between text-xs font-mono font-semibold text-[#0A0A0A]">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#0A0A0A] shrink-0" />
             <span>{mlError}</span>
           </div>
-          <button onClick={() => setMlError(null)} className="px-2 py-0.5 bg-white border border-red-300 hover:text-black">
-            DISMISS
+          <button onClick={() => setMlError(null)} className="px-3 py-1 rounded-full bg-white border border-neutral-300 hover:border-[#0A0A0A]">
+            Dismiss
           </button>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Trainer Settings */}
-        <div className="lg:col-span-5 bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
-          <div className="text-xs font-mono font-bold text-[#111111] uppercase tracking-wider pb-2 border-b border-neutral-200">
+        <div className="lg:col-span-5 bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.08)] space-y-4">
+          <div className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase tracking-wider pb-3 border-b border-neutral-200">
             TRAIN PREDICTIVE MODEL
           </div>
 
           {/* Dataset selector */}
           <div>
-            <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+            <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
               DATASET:
             </label>
             <select
               value={selectedDatasetId}
               onChange={(e) => handleDatasetChange(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-[#F7F7F2] border border-[#111111] text-xs font-bold focus:outline-none"
+              className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-semibold focus:outline-none focus:border-[#0A0A0A]"
             >
               {datasets.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -249,7 +249,7 @@ export default function MachineLearningLabPage() {
 
           {/* Task Type */}
           <div>
-            <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+            <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
               LEARNING PARADIGM:
             </label>
             <div className="flex gap-2">
@@ -263,10 +263,10 @@ export default function MachineLearningLabPage() {
                     if (task === 'regression') setAlgorithm('decision_tree');
                     if (task === 'clustering') setAlgorithm('kmeans');
                   }}
-                  className={`flex-1 py-1.5 text-[11px] font-mono font-bold border capitalize transition-colors ${
+                  className={`flex-1 py-2 rounded-full text-[11px] font-mono font-semibold border capitalize transition-colors ${
                     taskType === task
-                      ? 'bg-[#111111] text-white border-black'
-                      : 'bg-[#F7F7F2] text-neutral-700 border-neutral-300'
+                      ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                      : 'bg-[#FAFAFA] text-neutral-600 border-neutral-300 hover:border-[#0A0A0A]'
                   }`}
                 >
                   {task}
@@ -277,13 +277,13 @@ export default function MachineLearningLabPage() {
 
           {/* Algorithm selection */}
           <div>
-            <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+            <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
               ALGORITHM:
             </label>
             <select
               value={algorithm}
               onChange={(e) => setAlgorithm(e.target.value as any)}
-              className="w-full px-2.5 py-2 bg-[#F7F7F2] border border-[#111111] text-xs font-bold focus:outline-none"
+              className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-semibold focus:outline-none focus:border-[#0A0A0A]"
             >
               {taskType === 'classification' && (
                 <>
@@ -310,13 +310,13 @@ export default function MachineLearningLabPage() {
           {/* Target Column (if supervised) */}
           {taskType !== 'clustering' && (
             <div>
-              <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+              <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
                 TARGET OUTCOME COLUMN (Y):
               </label>
               <select
                 value={targetColumn}
                 onChange={(e) => setTargetColumn(e.target.value)}
-                className="w-full px-2.5 py-1.5 bg-[#F7F7F2] border border-[#111111] text-xs font-mono font-bold focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono font-semibold focus:outline-none focus:border-[#0A0A0A]"
               >
                 {columns.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -329,10 +329,10 @@ export default function MachineLearningLabPage() {
 
           {/* Feature Selector */}
           <div>
-            <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+            <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
               INPUT PREDICTOR FEATURES (X):
             </label>
-            <div className="max-h-40 overflow-y-auto p-2 bg-[#F7F7F2] border border-neutral-300 space-y-1">
+            <div className="max-h-40 overflow-y-auto p-2.5 rounded-xl bg-[#FAFAFA] border border-neutral-200 space-y-1">
               {columns
                 .filter((c) => c.name !== targetColumn && c.type === 'numerical')
                 .map((col) => {
@@ -340,15 +340,15 @@ export default function MachineLearningLabPage() {
                   return (
                     <label
                       key={col.name}
-                      className="flex items-center gap-2 p-1 hover:bg-white cursor-pointer text-xs font-mono"
+                      className="flex items-center gap-2 p-1 rounded hover:bg-white cursor-pointer text-xs font-mono"
                     >
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => handleFeatureToggle(col.name)}
-                        className="w-3.5 h-3.5"
+                        className="w-3.5 h-3.5 accent-[#0A0A0A]"
                       />
-                      <span className={isChecked ? 'font-bold text-black' : 'text-neutral-600'}>
+                      <span className={isChecked ? 'font-bold text-[#0A0A0A]' : 'text-neutral-600'}>
                         {col.name}
                       </span>
                     </label>
@@ -359,7 +359,7 @@ export default function MachineLearningLabPage() {
 
           {/* Model Name */}
           <div>
-            <label className="block text-[11px] font-mono font-bold text-neutral-600 mb-1">
+            <label className="block text-[10px] font-mono font-semibold text-neutral-600 mb-1">
               MODEL IDENTIFIER:
             </label>
             <input
@@ -367,19 +367,19 @@ export default function MachineLearningLabPage() {
               value={modelName}
               onChange={(e) => setModelName(e.target.value)}
               placeholder="e.g. Clinical Responder Classifier V1"
-              className="w-full px-2.5 py-1.5 bg-[#F7F7F2] border border-neutral-300 text-xs font-mono focus:outline-none"
+              className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-mono focus:outline-none focus:border-[#0A0A0A]"
             />
           </div>
 
           {/* Validation Scheme */}
           {taskType !== 'clustering' && (
             <div className="pt-2 border-t border-neutral-200">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-mono font-bold text-neutral-800">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-mono font-semibold text-[#0A0A0A]">
                 <input
                   type="checkbox"
                   checked={crossValidation}
                   onChange={(e) => setCrossValidation(e.target.checked)}
-                  className="w-3.5 h-3.5"
+                  className="w-3.5 h-3.5 accent-[#0A0A0A]"
                 />
                 <span>Enable 5-Fold Cross-Validation (Leakage-Free)</span>
               </label>
@@ -389,14 +389,14 @@ export default function MachineLearningLabPage() {
             </div>
           )}
 
-          <div className="space-y-2 pt-2">
+          <div className="space-y-2.5 pt-2">
             <button
               onClick={handleTrain}
               disabled={training || benchmarking}
-              className="w-full py-2.5 bg-[#FFE500] text-black font-extrabold text-xs border border-black shadow-[2px_2px_0px_#111111] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-full bg-[#0A0A0A] text-white font-semibold text-xs hover:bg-neutral-800 hover:-translate-y-0.5 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              <BrainCircuit className="w-4 h-4 text-black" />
-              <span>{training ? 'TRAINING ON LOCAL DATA...' : 'FIT MODEL & EVALUATE'}</span>
+              <BrainCircuit className="w-4 h-4 text-white" />
+              <span>{training ? 'Training on Local Data...' : 'Fit Model & Evaluate'}</span>
             </button>
 
             {taskType !== 'clustering' && (
@@ -404,10 +404,10 @@ export default function MachineLearningLabPage() {
                 type="button"
                 onClick={handleBenchmark}
                 disabled={training || benchmarking}
-                className="w-full py-2 bg-[#F7F7F2] text-black font-bold text-xs border border-[#111111] hover:bg-neutral-100 transition-all disabled:opacity-50 flex items-center justify-center gap-2 font-mono"
+                className="w-full py-2 rounded-full bg-white text-[#0A0A0A] font-semibold text-xs border border-neutral-300 hover:border-[#0A0A0A] transition-all disabled:opacity-50 flex items-center justify-center gap-2 font-mono"
               >
-                <TrendingUp className="w-3.5 h-3.5 text-[#111111]" />
-                <span>{benchmarking ? 'BENCHMARKING ALGORITHMS...' : 'BENCHMARK ALL MODELS (LEADERBOARD)'}</span>
+                <TrendingUp className="w-3.5 h-3.5 text-[#0A0A0A]" />
+                <span>{benchmarking ? 'Benchmarking Algorithms...' : 'Benchmark All Models'}</span>
               </button>
             )}
           </div>
@@ -417,63 +417,63 @@ export default function MachineLearningLabPage() {
         <div className="lg:col-span-7 space-y-6">
           {/* Model Comparison Leaderboard if run */}
           {leaderboard && leaderboard.length > 0 && (
-            <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-neutral-200">
+            <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-xs space-y-3">
+              <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
                 <div>
-                  <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-widest">
+                  <span className="text-[10px] font-mono font-medium text-neutral-500 uppercase tracking-widest">
                     BENCHMARK RESULTS
                   </span>
-                  <h3 className="font-extrabold text-sm text-[#111111] uppercase">
+                  <h3 className="font-bold text-sm text-[#0A0A0A] uppercase">
                     Model Comparison Leaderboard
                   </h3>
                 </div>
-                <span className="text-xs font-mono font-bold text-green-700 bg-green-50 px-2 py-0.5 border border-green-300">
+                <span className="text-xs font-mono font-semibold text-[#0A0A0A] bg-neutral-100 px-3 py-1 rounded-full border border-neutral-200">
                   {leaderboard.length} Algorithms Tested
                 </span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-[#111111] text-[#FFE500]">
+                  <thead className="bg-[#0A0A0A] text-white">
                     <tr>
-                      <th className="p-2">Rank</th>
-                      <th className="p-2">Algorithm</th>
-                      <th className="p-2">{leaderboard[0].primaryMetric}</th>
+                      <th className="p-2.5">Rank</th>
+                      <th className="p-2.5">Algorithm</th>
+                      <th className="p-2.5">{leaderboard[0].primaryMetric}</th>
                       {taskType === 'classification' ? (
                         <>
-                          <th className="p-2">F1</th>
-                          <th className="p-2">ROC-AUC</th>
+                          <th className="p-2.5">F1</th>
+                          <th className="p-2.5">ROC-AUC</th>
                         </>
                       ) : (
                         <>
-                          <th className="p-2">RMSE</th>
-                          <th className="p-2">MAE</th>
+                          <th className="p-2.5">RMSE</th>
+                          <th className="p-2.5">MAE</th>
                         </>
                       )}
-                      <th className="p-2">Time</th>
+                      <th className="p-2.5">Time</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-200">
                     {leaderboard.map((item, idx) => (
-                      <tr key={item.algorithm} className={idx === 0 ? 'bg-yellow-50 font-bold' : ''}>
-                        <td className="p-2">{idx === 0 ? '🥇 #1' : `#${idx + 1}`}</td>
-                        <td className="p-2">{item.name}</td>
-                        <td className="p-2 text-black font-extrabold">
+                      <tr key={item.algorithm} className={idx === 0 ? 'bg-neutral-100 font-bold' : ''}>
+                        <td className="p-2.5">#{idx + 1}</td>
+                        <td className="p-2.5">{item.name}</td>
+                        <td className="p-2.5 text-[#0A0A0A] font-extrabold">
                           {taskType === 'classification'
                             ? `${((item.primaryScore || 0) * 100).toFixed(1)}%`
                             : item.primaryScore.toFixed(3)}
                         </td>
                         {taskType === 'classification' ? (
                           <>
-                            <td className="p-2">{item.metrics.f1Score?.toFixed(3) || '—'}</td>
-                            <td className="p-2">{item.metrics.rocAuc?.toFixed(3) || '—'}</td>
+                            <td className="p-2.5">{item.metrics.f1Score?.toFixed(3) || '—'}</td>
+                            <td className="p-2.5">{item.metrics.rocAuc?.toFixed(3) || '—'}</td>
                           </>
                         ) : (
                           <>
-                            <td className="p-2">{item.metrics.rmse?.toFixed(3) || '—'}</td>
-                            <td className="p-2">{item.metrics.mae?.toFixed(3) || '—'}</td>
+                            <td className="p-2.5">{item.metrics.rmse?.toFixed(3) || '—'}</td>
+                            <td className="p-2.5">{item.metrics.mae?.toFixed(3) || '—'}</td>
                           </>
                         )}
-                        <td className="p-2 text-neutral-500">{item.trainTimeMs}ms</td>
+                        <td className="p-2.5 text-neutral-500">{item.trainTimeMs}ms</td>
                       </tr>
                     ))}
                   </tbody>
@@ -485,35 +485,35 @@ export default function MachineLearningLabPage() {
           {activeModel ? (
             <div className="space-y-6">
               {/* Benchmark Summary Card */}
-              <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111] space-y-4">
+              <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.08)] space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-neutral-200 gap-2">
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-widest">
+                    <span className="text-[10px] font-mono font-medium text-neutral-500 uppercase tracking-widest">
                       ACTIVE TRAINED MODEL
                     </span>
-                    <h3 className="font-extrabold text-base text-[#111111]">
+                    <h3 className="font-bold text-base text-[#0A0A0A]">
                       {activeModel.name}
                     </h3>
                   </div>
-                  <span className="px-2 py-0.5 bg-[#111111] text-[#FFE500] font-mono text-xs font-bold self-start sm:self-auto">
+                  <span className="px-3 py-1 rounded-full bg-[#0A0A0A] text-white font-mono text-xs font-semibold self-start sm:self-auto">
                     {activeModel.algorithm.toUpperCase()}
                   </span>
                 </div>
 
                 {/* Cross Validation Badge */}
                 {activeMetrics.crossValidation && (
-                  <div className="p-2.5 bg-blue-50 border border-blue-300 font-mono text-xs">
+                  <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200 font-mono text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-blue-900">
+                      <span className="font-semibold text-[#0A0A0A]">
                         {activeMetrics.crossValidation.kFolds}-FOLD CROSS-VALIDATION:
                       </span>
-                      <span className="font-extrabold text-blue-950">
+                      <span className="font-bold text-[#0A0A0A]">
                         {activeMetrics.crossValidation.metricName}: {activeMetrics.crossValidation.meanMetric} ± {activeMetrics.crossValidation.stdMetric}
                       </span>
                     </div>
-                    <div className="flex gap-2 mt-1.5 flex-wrap">
+                    <div className="flex gap-2 mt-2 flex-wrap">
                       {activeMetrics.crossValidation.foldScores?.map((sc: number, idx: number) => (
-                        <span key={idx} className="bg-white border border-blue-200 px-1.5 py-0.5 text-[10px]">
+                        <span key={idx} className="bg-white border border-neutral-200 px-2 py-0.5 rounded-full text-[10px]">
                           Fold {idx + 1}: {sc}
                         </span>
                       ))}
@@ -524,27 +524,27 @@ export default function MachineLearningLabPage() {
                 {/* Classification KPI Grid */}
                 {activeModel.taskType === 'classification' && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center font-mono">
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
+                    <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                       <div className="text-[9px] text-neutral-500">ACCURACY</div>
-                      <div className="text-xl font-black text-[#111111]">
+                      <div className="text-xl font-extrabold text-[#0A0A0A]">
                         {((activeMetrics.accuracy || 0) * 100).toFixed(1)}%
                       </div>
                     </div>
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
+                    <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                       <div className="text-[9px] text-neutral-500">F1-SCORE</div>
-                      <div className="text-xl font-black text-[#111111]">
+                      <div className="text-xl font-extrabold text-[#0A0A0A]">
                         {activeMetrics.f1Score?.toFixed(3) || 'N/A'}
                       </div>
                     </div>
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
+                    <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                       <div className="text-[9px] text-neutral-500">PRECISION</div>
-                      <div className="text-xl font-black text-[#111111]">
+                      <div className="text-xl font-extrabold text-[#0A0A0A]">
                         {activeMetrics.precision?.toFixed(3) || 'N/A'}
                       </div>
                     </div>
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
-                      <div className="text-[9px] text-neutral-500">ROC-AUC</div>
-                      <div className="text-xl font-black text-[#27C98A]">
+                    <div className="p-3 rounded-xl bg-[#0A0A0A] text-white">
+                      <div className="text-[9px] text-neutral-300">ROC-AUC</div>
+                      <div className="text-xl font-extrabold text-white">
                         {activeMetrics.rocAuc?.toFixed(3) || 'N/A'}
                       </div>
                     </div>
@@ -554,27 +554,27 @@ export default function MachineLearningLabPage() {
                 {/* Regression KPI Grid */}
                 {activeModel.taskType === 'regression' && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center font-mono">
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
+                    <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                       <div className="text-[9px] text-neutral-500">R² SCORE</div>
-                      <div className="text-xl font-black text-[#111111]">
+                      <div className="text-xl font-extrabold text-[#0A0A0A]">
                         {activeMetrics.r2?.toFixed(3) || '0.00'}
                       </div>
                     </div>
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
+                    <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                       <div className="text-[9px] text-neutral-500">RMSE</div>
-                      <div className="text-xl font-black text-[#111111]">
+                      <div className="text-xl font-extrabold text-[#0A0A0A]">
                         {activeMetrics.rmse?.toFixed(3) || 'N/A'}
                       </div>
                     </div>
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
+                    <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                       <div className="text-[9px] text-neutral-500">MAE</div>
-                      <div className="text-xl font-black text-[#111111]">
+                      <div className="text-xl font-extrabold text-[#0A0A0A]">
                         {activeMetrics.mae?.toFixed(3) || 'N/A'}
                       </div>
                     </div>
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
+                    <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                       <div className="text-[9px] text-neutral-500">MSE</div>
-                      <div className="text-xl font-black text-[#111111]">
+                      <div className="text-xl font-extrabold text-[#0A0A0A]">
                         {activeMetrics.mse?.toFixed(3) || 'N/A'}
                       </div>
                     </div>
@@ -584,15 +584,15 @@ export default function MachineLearningLabPage() {
                 {/* Clustering KPI Grid */}
                 {activeModel.taskType === 'clustering' && (
                   <div className="grid grid-cols-2 gap-3 text-center font-mono">
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
+                    <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200">
                       <div className="text-[9px] text-neutral-500">INERTIA (WCSS)</div>
-                      <div className="text-xl font-black text-[#111111]">
+                      <div className="text-xl font-extrabold text-[#0A0A0A]">
                         {activeMetrics.inertia || 0}
                       </div>
                     </div>
-                    <div className="p-2.5 bg-[#F7F7F2] border border-neutral-300">
-                      <div className="text-[9px] text-neutral-500">SILHOUETTE SCORE</div>
-                      <div className="text-xl font-black text-[#27C98A]">
+                    <div className="p-3 rounded-xl bg-[#0A0A0A] text-white">
+                      <div className="text-[9px] text-neutral-300">SILHOUETTE SCORE</div>
+                      <div className="text-xl font-extrabold text-white">
                         {activeMetrics.silhouetteScore || 0.72}
                       </div>
                     </div>
@@ -616,20 +616,20 @@ export default function MachineLearningLabPage() {
                 {/* Feature Importance Bar Chart */}
                 {activeImportance.length > 0 && (
                   <div className="pt-2">
-                    <div className="text-xs font-bold uppercase text-[#111111] mb-2">
+                    <div className="text-xs font-bold uppercase text-[#0A0A0A] mb-2">
                       FEATURE IMPORTANCE ATTRIBUTION
                     </div>
-                    <div className="space-y-1.5 font-mono text-xs">
+                    <div className="space-y-2 font-mono text-xs">
                       {activeImportance.map((fi: any) => (
-                        <div key={fi.feature} className="flex items-center gap-2">
+                        <div key={fi.feature} className="flex items-center gap-2.5">
                           <span className="w-28 truncate text-neutral-600">{fi.feature}</span>
-                          <div className="flex-1 bg-neutral-200 h-3 border border-neutral-300">
+                          <div className="flex-1 bg-neutral-200 h-2.5 rounded-full overflow-hidden">
                             <div
-                              className="bg-[#FFE500] h-full border-r border-black"
+                              className="bg-[#0A0A0A] h-full rounded-full"
                               style={{ width: `${Math.min(100, fi.importance * 100)}%` }}
                             />
                           </div>
-                          <span className="w-12 text-right font-bold">
+                          <span className="w-12 text-right font-bold text-[#0A0A0A]">
                             {(fi.importance * 100).toFixed(0)}%
                           </span>
                         </div>
@@ -649,15 +649,15 @@ export default function MachineLearningLabPage() {
               />
             </div>
           ) : (
-            <div className="bg-white border-2 border-[#111111] p-12 text-center text-xs font-mono text-neutral-500 shadow-[2px_2px_0px_#111111]">
-              Configure model parameters on the left and click &ldquo;Fit Model & Evaluate&rdquo;.
+            <div className="bg-white border border-neutral-200 rounded-2xl p-12 text-center text-xs font-mono text-neutral-500 shadow-xs">
+              Configure model parameters on the left and click &ldquo;Fit Model &amp; Evaluate&rdquo;.
             </div>
           )}
 
           {/* Model History List */}
           {savedModels.length > 0 && (
-            <div className="bg-white border border-[#111111] p-4 shadow-[2px_2px_0px_#111111]">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#111111] pb-2 mb-2 border-b border-neutral-200">
+            <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-xs">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#0A0A0A] pb-3 mb-2 border-b border-neutral-200">
                 SAVED EXPERIMENTAL MODELS ({savedModels.length})
               </div>
               <div className="divide-y divide-neutral-200 text-xs font-mono">
@@ -665,16 +665,16 @@ export default function MachineLearningLabPage() {
                   <div
                     key={m.id}
                     onClick={() => setActiveModel(m)}
-                    className="py-2.5 flex items-center justify-between hover:bg-[#F7F7F2] px-2 cursor-pointer transition-colors"
+                    className="py-3 flex items-center justify-between hover:bg-[#FAFAFA] px-2.5 rounded-lg cursor-pointer transition-colors"
                   >
                     <div>
-                      <div className="font-bold text-[#111111]">{m.name}</div>
+                      <div className="font-bold text-[#0A0A0A]">{m.name}</div>
                       <div className="text-[10px] text-neutral-500 uppercase">
                         {m.algorithm} • {m.taskType}
                       </div>
                     </div>
-                    <span className="text-xs text-neutral-400 hover:text-black">
-                      LOAD BENCHMARK →
+                    <span className="text-xs text-neutral-500 hover:text-[#0A0A0A]">
+                      Load Benchmark →
                     </span>
                   </div>
                 ))}

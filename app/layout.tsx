@@ -19,12 +19,12 @@ export default function RootLayout({
 
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#F7F7F2] text-[#111111] antialiased">
+      <body className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] antialiased selection:bg-[#0A0A0A] selection:text-white">
         <VercelWorkspaceSync enabled={isVercelServerless} />
-        <Suspense fallback={<div className="h-14 bg-[#111111]" />}>
+        <Suspense fallback={<div className="h-16 bg-white border-b border-neutral-200" />}>
           <AppNavbar />
         </Suspense>
-        <Suspense fallback={<div className="p-8 text-center text-xs font-mono">Loading workspace...</div>}>
+        <Suspense fallback={<div className="p-8 text-center text-xs font-mono text-neutral-500">Loading workspace...</div>}>
           <main>{children}</main>
         </Suspense>
       </body>

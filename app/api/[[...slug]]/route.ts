@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as aiChat from '@/lib/api/ai-chat';
+import * as aiConversations from '@/lib/api/ai-conversations';
+import * as aiDocuments from '@/lib/api/ai-documents';
 import * as aiStatus from '@/lib/api/ai-status';
 import * as datasets from '@/lib/api/datasets';
 import * as datasetsId from '@/lib/api/datasets-id';
@@ -7,6 +9,7 @@ import * as datasetsIdClean from '@/lib/api/datasets-id-clean';
 import * as datasetsIdData from '@/lib/api/datasets-id-data';
 import * as datasetsIdExport from '@/lib/api/datasets-id-export';
 import * as figures from '@/lib/api/figures';
+import * as figuresAuto from '@/lib/api/figures-auto';
 import * as figuresId from '@/lib/api/figures-id';
 import * as mlId from '@/lib/api/ml-id';
 import * as mlPredict from '@/lib/api/ml-predict';
@@ -58,6 +61,19 @@ async function dispatch(
     response = await aiChat.POST(req);
   } else if (s0 === 'ai' && s1 === 'status' && slug.length === 2 && method === 'GET') {
     response = await aiStatus.GET(req);
+  } else if (s0 === 'ai' && s1 === 'conversations' && slug.length === 2) {
+    if (method === 'GET') response = await aiConversations.GET(req);
+    else if (method === 'POST') response = await aiConversations.POST(req);
+  } else if (s0 === 'ai' && s1 === 'conversations' && s2 && slug.length === 3) {
+    const convCtx = { params: Promise.resolve({ id: s2 }) };
+    if (method === 'GET') response = await aiConversations.getConversationById(req, convCtx);
+    else if (method === 'PUT') response = await aiConversations.updateConversationById(req, convCtx);
+    else if (method === 'DELETE') response = await aiConversations.deleteConversationById(req, convCtx);
+  } else if (s0 === 'ai' && s1 === 'documents' && slug.length === 2) {
+    if (method === 'GET') response = await aiDocuments.GET(req);
+    else if (method === 'POST') response = await aiDocuments.POST(req);
+  } else if (s0 === 'ai' && s1 === 'documents' && s2 && slug.length === 3 && method === 'DELETE') {
+    response = await aiDocuments.deleteDocumentById(req, { params: Promise.resolve({ id: s2 }) });
 
   // Datasets routes
   } else if (s0 === 'datasets' && slug.length === 1) {
@@ -77,6 +93,8 @@ async function dispatch(
   } else if (s0 === 'figures' && slug.length === 1) {
     if (method === 'GET') response = await figures.GET(req);
     else if (method === 'POST') response = await figures.POST(req);
+  } else if (s0 === 'figures' && s1 === 'auto-generate' && slug.length === 2 && method === 'POST') {
+    response = await figuresAuto.POST(req);
   } else if (s0 === 'figures' && s1 && slug.length === 2) {
     if (method === 'GET') response = await figuresId.GET(req, ctx!);
     else if (method === 'PUT') response = await figuresId.PUT(req, ctx!);

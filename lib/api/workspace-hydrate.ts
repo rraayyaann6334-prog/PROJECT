@@ -39,6 +39,9 @@ export async function POST(req: NextRequest) {
           fieldOfStudy: bundle.fieldOfStudy || 'General Science',
           targetJournal: bundle.targetJournal || 'Nature',
           tags: typeof bundle.tags === 'string' ? bundle.tags : JSON.stringify(bundle.tags || []),
+          ...(typeof bundle.showAuthorEmail === 'boolean'
+            ? { showAuthorEmail: bundle.showAuthorEmail }
+            : {}),
         },
         create: {
           id: bundle.id,
@@ -47,9 +50,34 @@ export async function POST(req: NextRequest) {
           fieldOfStudy: bundle.fieldOfStudy || 'General Science',
           targetJournal: bundle.targetJournal || 'Nature',
           tags: typeof bundle.tags === 'string' ? bundle.tags : JSON.stringify(bundle.tags || []),
+          showAuthorEmail: typeof bundle.showAuthorEmail === 'boolean' ? bundle.showAuthorEmail : true,
           createdAt: bundle.createdAt ? new Date(bundle.createdAt) : undefined,
         },
       });
+
+      if (Array.isArray(bundle.authors)) {
+        await prisma.projectAuthor.deleteMany({ where: { projectId: bundle.id } });
+        for (let idx = 0; idx < bundle.authors.length; idx++) {
+          const a = bundle.authors[idx];
+          if (!a || !a.fullName || !a.department) continue;
+          await prisma.projectAuthor.create({
+            data: {
+              id: a.id || undefined,
+              projectId: bundle.id,
+              fullName: a.fullName,
+              department: a.department,
+              institution: a.institution || '',
+              academicDegree: a.academicDegree || '',
+              designation: a.designation || '',
+              email: a.email || '',
+              affiliation: a.affiliation || '',
+              country: a.country || '',
+              isCorresponding: Boolean(a.isCorresponding),
+              sortOrder: typeof a.sortOrder === 'number' ? a.sortOrder : idx,
+            },
+          });
+        }
+      }
 
       if (Array.isArray(bundle.datasets)) {
         for (const d of bundle.datasets) {
@@ -173,7 +201,7 @@ export async function POST(req: NextRequest) {
               title: f.title || 'Figure',
               chartType: f.chartType || 'box_jitter',
               journalPreset: f.journalPreset || 'nature',
-              colorPalette: f.colorPalette || 'viridis',
+              colorPalette: f.colorPalette || 'grayscale',
               columnMappings:
                 typeof f.columnMappings === 'string'
                   ? f.columnMappings
@@ -191,7 +219,7 @@ export async function POST(req: NextRequest) {
               title: f.title || 'Figure',
               chartType: f.chartType || 'box_jitter',
               journalPreset: f.journalPreset || 'nature',
-              colorPalette: f.colorPalette || 'viridis',
+              colorPalette: f.colorPalette || 'grayscale',
               columnMappings:
                 typeof f.columnMappings === 'string'
                   ? f.columnMappings
@@ -268,8 +296,10 @@ export async function POST(req: NextRequest) {
             where: { id: r.id },
             update: {
               title: r.title || 'Research Report',
-              authors: r.authors || 'ResearchMate Investigator',
-              affiliation: r.affiliation || 'Research Laboratory',
+              authors: r.authors || '',
+              affiliation: r.affiliation || '',
+              authorsJson:
+                typeof r.authorsJson === 'string' ? r.authorsJson : JSON.stringify(r.authorsJson || []),
               abstract: r.abstract ?? '',
               sections:
                 typeof r.sections === 'string' ? r.sections : JSON.stringify(r.sections || []),
@@ -279,8 +309,10 @@ export async function POST(req: NextRequest) {
               id: r.id,
               projectId: bundle.id,
               title: r.title || 'Research Report',
-              authors: r.authors || 'ResearchMate Investigator',
-              affiliation: r.affiliation || 'Research Laboratory',
+              authors: r.authors || '',
+              affiliation: r.affiliation || '',
+              authorsJson:
+                typeof r.authorsJson === 'string' ? r.authorsJson : JSON.stringify(r.authorsJson || []),
               abstract: r.abstract ?? '',
               sections:
                 typeof r.sections === 'string' ? r.sections : JSON.stringify(r.sections || []),

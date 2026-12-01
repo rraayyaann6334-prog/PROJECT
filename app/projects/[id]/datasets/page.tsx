@@ -137,30 +137,30 @@ export default function ProjectDatasetsPage() {
           <div className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1">
             LOCAL DATA ASSETS
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#111111] uppercase tracking-tight">
-            DATASET MANAGER & UPLOADER
+          <h1 className="text-3xl font-extrabold text-[#0A0A0A] tracking-tight">
+            Dataset Manager &amp; Uploader
           </h1>
-          <p className="text-xs text-neutral-600 font-mono mt-1">
-            CSVs and Excel workbooks stored exclusively in <code className="bg-white px-1 border border-neutral-300">./data/datasets</code>.
+          <p className="text-xs text-neutral-500 font-mono mt-1">
+            CSVs and Excel workbooks stored exclusively in <code className="bg-white px-1.5 py-0.5 rounded border border-neutral-200">./data/datasets</code>.
           </p>
         </div>
       </div>
 
       {/* Error Alert */}
       {errorMessage && (
-        <div className="bg-[#FFF5F5] border-2 border-red-600 p-4 flex items-start justify-between gap-3 shadow-[3px_3px_0px_#dc2626]">
+        <div className="bg-neutral-100 border border-[#0A0A0A] rounded-2xl p-4 flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-[#0A0A0A] shrink-0 mt-0.5" />
             <div>
-              <div className="text-xs font-mono font-bold text-red-700 uppercase tracking-wider">
+              <div className="text-xs font-mono font-bold text-[#0A0A0A] uppercase tracking-wider">
                 Upload Encountered An Issue
               </div>
-              <p className="text-sm font-medium text-red-950 mt-0.5">{errorMessage}</p>
+              <p className="text-sm font-medium text-neutral-700 mt-0.5">{errorMessage}</p>
             </div>
           </div>
           <button
             onClick={() => setErrorMessage(null)}
-            className="text-xs font-mono font-bold text-red-700 hover:text-black uppercase px-2 py-1 border border-red-300 bg-white"
+            className="text-xs font-mono font-semibold text-[#0A0A0A] uppercase px-3 py-1 rounded-full border border-neutral-300 bg-white hover:border-[#0A0A0A]"
           >
             Dismiss
           </button>
@@ -174,10 +174,10 @@ export default function ProjectDatasetsPage() {
         onDragLeave={handleDrag}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
-        className={`bg-white border-2 border-dashed p-8 text-center cursor-pointer transition-all ${
+        className={`bg-white border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all ${
           dragActive
-            ? 'border-[#FFE500] bg-[#FFFDE0] scale-[0.99]'
-            : 'border-[#111111] hover:bg-[#F7F7F2]'
+            ? 'border-[#0A0A0A] bg-neutral-100 scale-[0.99]'
+            : 'border-neutral-300 hover:border-[#0A0A0A] hover:bg-[#FAFAFA]'
         }`}
       >
         <input
@@ -190,58 +190,58 @@ export default function ProjectDatasetsPage() {
           }}
         />
 
-        <div className="w-12 h-12 mx-auto bg-[#FFE500] border-2 border-black flex items-center justify-center mb-3 shadow-[2px_2px_0px_#111111]">
-          <Upload className={`w-6 h-6 text-[#111111] ${uploading ? 'animate-bounce' : ''}`} />
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-[#0A0A0A] text-white flex items-center justify-center mb-3 shadow-xs">
+          <Upload className={`w-5 h-5 text-white ${uploading ? 'animate-bounce' : ''}`} />
         </div>
 
-        <h3 className="text-sm font-extrabold text-[#111111] uppercase tracking-wider">
-          {uploading ? 'PARSING DATASET LOCALLY...' : 'DRAG & DROP CSV OR EXCEL FILE'}
+        <h3 className="text-sm font-bold text-[#0A0A0A] tracking-tight">
+          {uploading ? 'Parsing Dataset Locally...' : 'Drag & Drop CSV or Excel File'}
         </h3>
-        <p className="text-xs text-neutral-600 mt-1">
+        <p className="text-xs text-neutral-500 mt-1">
           Supports .CSV, .TSV, .XLSX, and .XLS up to 250 MB. Zero network transmission.
         </p>
 
         <div className="mt-4 flex items-center justify-center gap-2">
-          <span className="px-3 py-1 bg-[#111111] text-white text-[11px] font-bold border border-black shadow-[2px_2px_0px_#FFE500]">
-            BROWSE HARD DRIVE
+          <span className="px-5 py-2 rounded-full bg-[#0A0A0A] text-white text-xs font-semibold">
+            Browse Hard Drive
           </span>
         </div>
       </div>
 
       {/* Quick Seed Bar */}
-      <div className="bg-[#F7F7F2] border border-[#111111] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <span className="font-bold text-[#111111] flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-[#FFE500] fill-[#FFE500]" />
+      <div className="bg-white border border-neutral-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs">
+        <span className="font-semibold text-[#0A0A0A] flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[#0A0A0A]" />
           <span>Need test data? Load pre-formatted scientific datasets:</span>
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => handleSeed('clinical_trial')}
-            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+            className="px-3 py-1.5 rounded-full bg-[#FAFAFA] text-[#0A0A0A] text-[11px] font-semibold border border-neutral-300 hover:bg-[#0A0A0A] hover:text-white hover:border-[#0A0A0A] transition-colors"
           >
             + Clinical Trial
           </button>
           <button
             onClick={() => handleSeed('wisconsin_breast_cancer')}
-            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+            className="px-3 py-1.5 rounded-full bg-[#FAFAFA] text-[#0A0A0A] text-[11px] font-semibold border border-neutral-300 hover:bg-[#0A0A0A] hover:text-white hover:border-[#0A0A0A] transition-colors"
           >
             + Breast Cancer (WDBC)
           </button>
           <button
             onClick={() => handleSeed('gene_expression')}
-            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+            className="px-3 py-1.5 rounded-full bg-[#FAFAFA] text-[#0A0A0A] text-[11px] font-semibold border border-neutral-300 hover:bg-[#0A0A0A] hover:text-white hover:border-[#0A0A0A] transition-colors"
           >
             + Cancer Genomics
           </button>
           <button
             onClick={() => handleSeed('climate_timeseries')}
-            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+            className="px-3 py-1.5 rounded-full bg-[#FAFAFA] text-[#0A0A0A] text-[11px] font-semibold border border-neutral-300 hover:bg-[#0A0A0A] hover:text-white hover:border-[#0A0A0A] transition-colors"
           >
             + Climate Series
           </button>
           <button
             onClick={() => handleSeed('perovskite_solar')}
-            className="px-2.5 py-1 bg-white text-[#111111] text-[11px] font-bold border border-black hover:bg-[#FFE500] transition-colors"
+            className="px-3 py-1.5 rounded-full bg-[#FAFAFA] text-[#0A0A0A] text-[11px] font-semibold border border-neutral-300 hover:bg-[#0A0A0A] hover:text-white hover:border-[#0A0A0A] transition-colors"
           >
             + Perovskite Solar
           </button>
@@ -249,10 +249,10 @@ export default function ProjectDatasetsPage() {
       </div>
 
       {/* Datasets Table */}
-      <div className="bg-white border-2 border-[#111111] p-5 shadow-[3px_3px_0px_#111111]">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#111111]">
-          <h3 className="font-extrabold text-sm uppercase tracking-wider text-[#111111] flex items-center gap-2">
-            <Database className="w-4 h-4 text-[#111111]" />
+      <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.08)]">
+        <div className="flex items-center justify-between pb-3 mb-4 border-b border-neutral-200">
+          <h3 className="font-bold text-sm uppercase tracking-wider text-[#0A0A0A] flex items-center gap-2">
+            <Database className="w-4 h-4 text-[#0A0A0A]" />
             <span>Available Project Datasets ({datasets.length})</span>
           </h3>
         </div>
@@ -265,20 +265,20 @@ export default function ProjectDatasetsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b-2 border-[#111111] bg-[#F7F7F2]">
-                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600">
+                <tr className="border-b border-neutral-200 bg-[#FAFAFA]">
+                  <th className="p-3 font-semibold uppercase text-[10px] tracking-wider text-neutral-500">
                     DATASET NAME
                   </th>
-                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600">
+                  <th className="p-3 font-semibold uppercase text-[10px] tracking-wider text-neutral-500">
                     ROWS × COLS
                   </th>
-                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600">
+                  <th className="p-3 font-semibold uppercase text-[10px] tracking-wider text-neutral-500">
                     QUALITY SCORE
                   </th>
-                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600">
+                  <th className="p-3 font-semibold uppercase text-[10px] tracking-wider text-neutral-500">
                     STATUS
                   </th>
-                  <th className="p-2.5 font-bold uppercase text-[10px] tracking-wider text-neutral-600 text-right">
+                  <th className="p-3 font-semibold uppercase text-[10px] tracking-wider text-neutral-500 text-right">
                     ACTIONS
                   </th>
                 </tr>
@@ -292,11 +292,11 @@ export default function ProjectDatasetsPage() {
 
                   const score = quality.qualityScore ?? 95;
                   const scoreColor =
-                    score >= 80 ? 'text-[#27C98A]' : score >= 60 ? 'text-[#FFE500]' : 'text-red-500';
+                    score >= 80 ? 'text-[#0A0A0A]' : score >= 60 ? 'text-neutral-600' : 'text-neutral-500';
 
                   return (
-                    <tr key={d.id} className="hover:bg-[#F7F7F2] transition-colors">
-                      <td className="p-2.5 font-sans font-bold text-neutral-900">
+                    <tr key={d.id} className="hover:bg-[#FAFAFA] transition-colors">
+                      <td className="p-3 font-sans font-bold text-[#0A0A0A]">
                         <Link
                           href={`/projects/${projectId}/datasets/${d.id}`}
                           className="hover:underline flex items-center gap-1.5"
@@ -309,11 +309,11 @@ export default function ProjectDatasetsPage() {
                         </div>
                       </td>
 
-                      <td className="p-2.5 text-neutral-700">
+                      <td className="p-3 text-neutral-700">
                         {d.rowCount} × {d.columnCount}
                       </td>
 
-                      <td className="p-2.5">
+                      <td className="p-3">
                         <span className={`font-bold text-sm ${scoreColor}`}>
                           {score}/100
                         </span>
@@ -324,42 +324,42 @@ export default function ProjectDatasetsPage() {
                         )}
                       </td>
 
-                      <td className="p-2.5">
+                      <td className="p-3">
                         {d.isCleaned ? (
-                          <span className="px-1.5 py-0.5 bg-[#27C98A] text-black font-bold text-[9px] uppercase">
+                          <span className="px-2 py-0.5 rounded-full bg-[#0A0A0A] text-white font-semibold text-[9px] uppercase">
                             CLEANED V2
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 bg-[#F7F7F2] text-neutral-600 border border-neutral-300 font-bold text-[9px] uppercase">
+                          <span className="px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600 border border-neutral-200 font-semibold text-[9px] uppercase">
                             RAW INGEST
                           </span>
                         )}
                       </td>
 
-                      <td className="p-2.5 text-right font-sans">
+                      <td className="p-3 text-right font-sans">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/projects/${projectId}/datasets/${d.id}`}
-                            className="px-2.5 py-1 bg-white text-xs font-bold border border-black hover:bg-[#FFE500] transition-colors"
+                            className="px-3 py-1 rounded-full bg-white text-xs font-semibold border border-neutral-300 hover:border-[#0A0A0A] transition-colors"
                           >
-                            EXPLORER
+                            Explorer
                           </Link>
                           <Link
                             href={`/projects/${projectId}/datasets/${d.id}/clean`}
-                            className="px-2.5 py-1 bg-white text-xs font-bold border border-black hover:bg-[#111111] hover:text-white transition-colors"
+                            className="px-3 py-1 rounded-full bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 transition-colors"
                           >
-                            CLEAN
+                            Clean
                           </Link>
                           <a
                             href={`/api/datasets/${d.id}/export?format=csv`}
-                            className="p-1 text-neutral-600 hover:text-black border border-neutral-300 bg-white"
+                            className="p-1.5 rounded-full text-neutral-600 hover:text-[#0A0A0A] border border-neutral-200 hover:border-[#0A0A0A] bg-white"
                             title="Export CSV"
                           >
                             <Download className="w-3.5 h-3.5" />
                           </a>
                           <button
                             onClick={() => handleDelete(d.id, d.name)}
-                            className="p-1 text-neutral-500 hover:text-red-600 border border-neutral-300 bg-white"
+                            className="p-1.5 rounded-full text-neutral-500 hover:text-[#0A0A0A] border border-neutral-200 hover:border-[#0A0A0A] bg-white"
                             title="Delete dataset"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -376,7 +376,7 @@ export default function ProjectDatasetsPage() {
           <div className="py-12 text-center text-xs font-mono text-neutral-500 space-y-2">
             <div>No datasets found in this project.</div>
             <p className="text-[11px] text-neutral-400">
-              Drag & drop a CSV file above or click any starter study to populate instantly.
+              Drag &amp; drop a CSV file above or click any starter study to populate instantly.
             </p>
           </div>
         )}
