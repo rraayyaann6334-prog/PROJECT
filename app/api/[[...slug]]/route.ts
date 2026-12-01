@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ensureDatabaseSchemaReady } from '@/lib/db';
 import * as aiChat from '@/lib/api/ai-chat';
 import * as aiConversations from '@/lib/api/ai-conversations';
 import * as aiDocuments from '@/lib/api/ai-documents';
@@ -51,6 +52,7 @@ async function dispatch(
   req: NextRequest,
   slug: string[] = []
 ) {
+  await ensureDatabaseSchemaReady();
   const [s0, s1, s2, s3] = slug;
   const ctx = s1 ? { params: Promise.resolve({ id: s1 }) } : undefined;
 
