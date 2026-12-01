@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import MonochromeScientificBackdrop from '@/components/home/MonochromeScientificBackdrop';
-import FloatingAnalyticsPreview from '@/components/home/FloatingAnalyticsPreview';
 
 function useScrollReveal() {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -201,62 +200,54 @@ export default function LandingPage() {
       <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#FAFAFA] to-[#F5F5F5] border-b border-neutral-200">
         <MonochromeScientificBackdrop />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 pt-14 pb-20 lg:pt-24 lg:pb-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-            {/* Left Copy & Rounded Black CTAs */}
-            <div className="lg:col-span-5 space-y-7">
-              <div className="animate-rm-fade-up inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-neutral-200 shadow-xs text-[11px] font-mono uppercase tracking-widest text-neutral-600">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#0A0A0A]" />
-                <span>Computational Research Architecture</span>
-              </div>
-
-              <h1 className="animate-rm-fade-up-1 text-5xl sm:text-6xl xl:text-[4.4rem] font-extrabold tracking-[-0.04em] leading-[0.98] text-[#0A0A0A]">
-                From Data to Publication.
-              </h1>
-
-              <p className="animate-rm-fade-up-2 text-base sm:text-lg text-neutral-600 leading-relaxed max-w-xl font-normal">
-                A unified scientific platform for statistical analysis, machine learning, figure generation and publication-ready research reports.
-              </p>
-
-              {/* Black Rounded CTA Buttons */}
-              <div className="animate-rm-fade-up-3 flex flex-wrap items-center gap-3.5 pt-1">
-                <Link
-                  href="/projects/new"
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#0A0A0A] text-white text-sm font-semibold tracking-tight shadow-[0_14px_30px_-10px_rgba(0,0,0,0.4)] hover:bg-neutral-800 hover:-translate-y-0.5 transition-all duration-300"
-                >
-                  <span>Create Project</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-
-                <a
-                  href="#features"
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#262626] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-10px_rgba(0,0,0,0.3)] hover:bg-[#0A0A0A] hover:-translate-y-0.5 transition-all duration-300"
-                >
-                  <span>Explore Features</span>
-                  <ArrowDown className="w-4 h-4 text-neutral-300" />
-                </a>
-              </div>
-
-              {/* Subtle Specification Footnote */}
-              <div className="animate-rm-fade-up-3 pt-4 border-t border-neutral-200/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-mono text-neutral-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
-                  SQLite Local Vault
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
-                  Nature / Science / IEEE
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
-                  PDF, DOCX &amp; Vector SVG
-                </span>
-              </div>
+        <div className="relative z-10 max-w-5xl mx-auto px-5 sm:px-8 lg:px-10 pt-16 pb-20 lg:pt-24 lg:pb-28">
+          <div className="flex flex-col items-center text-center space-y-7">
+            <div className="animate-rm-fade-up inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-neutral-200 shadow-xs text-[11px] font-mono uppercase tracking-widest text-neutral-600">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0A0A0A]" />
+              <span>Computational Research Architecture</span>
             </div>
 
-            {/* Right Floating Scientific Analytics Dashboard Preview */}
-            <div className="lg:col-span-7 animate-rm-fade-up-2 lg:pl-4 pb-6 lg:pb-8">
-              <FloatingAnalyticsPreview />
+            <h1 className="animate-rm-fade-up-1 text-5xl sm:text-6xl xl:text-[4.6rem] font-extrabold tracking-[-0.04em] leading-[0.98] text-[#0A0A0A] max-w-4xl">
+              From Data to Publication.
+            </h1>
+
+            <p className="animate-rm-fade-up-2 text-base sm:text-lg text-neutral-600 leading-relaxed max-w-2xl font-normal">
+              A unified scientific platform for statistical analysis, machine learning, figure generation and publication-ready research reports.
+            </p>
+
+            {/* Black Rounded CTA Buttons */}
+            <div className="animate-rm-fade-up-3 flex flex-wrap items-center justify-center gap-3.5 pt-1">
+              <Link
+                href="/projects/new"
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#0A0A0A] text-white text-sm font-semibold tracking-tight shadow-[0_14px_30px_-10px_rgba(0,0,0,0.4)] hover:bg-neutral-800 hover:-translate-y-0.5 transition-all duration-300"
+              >
+                <span>Create Project</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+
+              <a
+                href="#features"
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#262626] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-10px_rgba(0,0,0,0.3)] hover:bg-[#0A0A0A] hover:-translate-y-0.5 transition-all duration-300"
+              >
+                <span>Explore Features</span>
+                <ArrowDown className="w-4 h-4 text-neutral-300" />
+              </a>
+            </div>
+
+            {/* Subtle Specification Footnote */}
+            <div className="animate-rm-fade-up-3 pt-4 border-t border-neutral-200/80 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-mono text-neutral-500">
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
+                SQLite Local Vault
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
+                Nature / Science / IEEE
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
+                PDF, DOCX &amp; Vector SVG
+              </span>
             </div>
           </div>
         </div>
