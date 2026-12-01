@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Activity, ShieldCheck } from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
 
 const COHORT_HEATMAP: number[][] = [
   [1.0, 0.92, 0.88, 0.64, 0.31, 0.18],
@@ -290,54 +290,6 @@ export default function FloatingAnalyticsPreview() {
               ))}
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Floating Machine Learning Metrics Card */}
-      <div className="animate-rm-float mt-4 sm:mt-0 sm:absolute sm:-left-6 sm:-bottom-7 bg-[#0A0A0A] text-white rounded-xl border border-neutral-800 p-3.5 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.38)] w-full sm:w-[270px] transition-transform duration-300 hover:-translate-y-1">
-        <div className="flex items-center justify-between border-b border-neutral-800 pb-2 mb-2.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-mono tracking-wider uppercase text-neutral-300">
-            <Activity className="w-3 h-3 text-white" />
-            <span>ML BENCHMARK METRICS</span>
-          </div>
-          <span className="text-[9px] font-mono text-neutral-400">Logistic / RF</span>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 text-center pb-2.5 border-b border-neutral-800">
-          <div>
-            <div className="text-xs font-bold font-mono text-white">95.1%</div>
-            <div className="text-[8px] font-mono text-neutral-400 uppercase">Accuracy</div>
-          </div>
-          <div>
-            <div className="text-xs font-bold font-mono text-white">0.985</div>
-            <div className="text-[8px] font-mono text-neutral-400 uppercase">ROC-AUC</div>
-          </div>
-          <div>
-            <div className="text-xs font-bold font-mono text-white">0.961</div>
-            <div className="text-[8px] font-mono text-neutral-400 uppercase">F1 Score</div>
-          </div>
-        </div>
-
-        {/* Monochrome Top Feature Weights */}
-        <div className="pt-2 space-y-1.5">
-          {[
-            { label: 'worst_radius', pct: 88 },
-            { label: 'concave_points', pct: 74 },
-            { label: 'mean_perimeter', pct: 61 },
-          ].map((feat) => (
-            <div key={feat.label} className="space-y-0.5">
-              <div className="flex justify-between text-[8.5px] font-mono text-neutral-400">
-                <span>{feat.label}</span>
-                <span className="text-neutral-200">{feat.pct}%</span>
-              </div>
-              <div className="w-full h-1 bg-neutral-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-neutral-200 rounded-full"
-                  style={{ width: `${feat.pct}%` }}
-                />
-              </div>
-            </div>
-          ))}
         </div>
       </div>
 
