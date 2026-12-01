@@ -44,12 +44,29 @@ export default function SettingsPage() {
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
+  const getStoredHeaders = (): Record<string, string> => {
+    const hdrs: Record<string, string> = {};
+    try {
+      const raw = localStorage.getItem('rm_ai_config');
+      if (raw) {
+        const cfg = JSON.parse(raw);
+        if (cfg.aiProvider) hdrs['x-ai-provider'] = cfg.aiProvider;
+        if (cfg.groqApiKey) hdrs['x-groq-api-key'] = cfg.groqApiKey;
+        if (cfg.groqModel) hdrs['x-groq-model'] = cfg.groqModel;
+        if (cfg.openaiApiKey) hdrs['x-openai-api-key'] = cfg.openaiApiKey;
+        if (cfg.openaiModel) hdrs['x-openai-model'] = cfg.openaiModel;
+      }
+    } catch {}
+    return hdrs;
+  };
+
   const fetchSettings = async () => {
     try {
       setLoading(true);
+      const hdrs = getStoredHeaders();
       const [settingsRes, aiRes] = await Promise.all([
-        fetch('/api/settings').then((r) => r.json()),
-        fetch('/api/ai/status').then((r) => r.json()),
+        fetch('/api/settings', { headers: hdrs }).then((r) => r.json()),
+        fetch('/api/ai/status', { headers: hdrs }).then((r) => r.json()),
       ]);
 
       if (!settingsRes.error) {
@@ -133,14 +150,40 @@ export default function SettingsPage() {
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to save settings');
+
+      // Mirror runtime AI key settings in localStorage so serverless deployments (Vercel) retain user-entered keys across cold starts
+      try {
+        const existingRaw = localStorage.getItem('rm_ai_config');
+        const existing = existingRaw ? JSON.parse(existingRaw) : {};
+        const nextStored = {
+          ...existing,
+          aiProvider,
+          groqModel,
+          openaiModel,
+          ...(groqApiKey.trim() ? { groqApiKey: groqApiKey.trim() } : {}),
+          ...(openaiApiKey.trim() ? { openaiApiKey: openaiApiKey.trim() } : {}),
+        };
+        localStorage.setItem('rm_ai_config', JSON.stringify(nextStored));
+      } catch {}
+
       if (data.groq) {
-        setGroqConfigured(!!data.groq.configured);
-        setGroqMaskedKey(data.groq.maskedKey || null);
+        setGroqConfigured(Boolean(data.groq.configured || groqApiKey.trim()));
+        setGroqMaskedKey(
+          data.groq.maskedKey ||
+            (groqApiKey.trim().length >= 6
+              ? `${groqApiKey.trim().slice(0, 4)}****${groqApiKey.trim().slice(-4)}`
+              : null)
+        );
         setGroqApiKey('');
       }
       if (data.openai) {
-        setOpenaiConfigured(!!data.openai.configured);
-        setOpenaiMaskedKey(data.openai.maskedKey || null);
+        setOpenaiConfigured(Boolean(data.openai.configured || openaiApiKey.trim()));
+        setOpenaiMaskedKey(
+          data.openai.maskedKey ||
+            (openaiApiKey.trim().length >= 6
+              ? `${openaiApiKey.trim().slice(0, 4)}****${openaiApiKey.trim().slice(-4)}`
+              : null)
+        );
         setOpenaiApiKey('');
       }
       setSuccessMsg('Settings and API configuration saved locally.');
@@ -239,7 +282,8 @@ export default function SettingsPage() {
               >
                 <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (Primary 120B + Web Search + Reasoning)</option>
                 <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (Fast 20B + Web Search + Reasoning)</option>
-                <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Qwen 3.8 27B Reasoning & Tools)</option>
+                <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (Llama 3.3 70B General & Tools)</option>
+                <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (Ultra-Fast 8B General)</option>
               </select>
             </div>
           </div>

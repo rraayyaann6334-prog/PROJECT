@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma, { ensureProjectExists } from '@/lib/db';
-import { getOpenAIConfig } from '@/lib/scientific-inference';
+import { extractAIConfigOverrides, getOpenAIConfig } from '@/lib/scientific-inference';
 import { routeUserQuery, OperatingMode } from '@/lib/ai-router';
 import { streamGptSolResponse, StreamEventPayload } from '@/lib/gpt-sol-engine';
 
@@ -109,7 +109,8 @@ export async function POST(req: NextRequest) {
     const activeMode: OperatingMode =
       mode === 'general' || mode === 'web_search' || mode === 'researchmate' ? mode : 'researchmate';
 
-    const { model: verifiedModel } = getOpenAIConfig();
+    const configOverride = extractAIConfigOverrides(req.headers);
+    const { model: verifiedModel } = getOpenAIConfig(configOverride);
 
     // Ensure valid project reference if projectId supplied
     let validProjectId: string | null = null;
@@ -253,6 +254,7 @@ export async function POST(req: NextRequest) {
               documentIds: Array.isArray(documentIds) ? documentIds : [],
               history: historyItems,
               previousResponseId: conversation!.lastResponseId,
+              configOverride,
               signal: abortController.signal,
               onEvent: (ev) => {
                 if (ev.type === 'error') emittedErrorPayload = ev;
@@ -336,6 +338,7 @@ export async function POST(req: NextRequest) {
         documentIds: Array.isArray(documentIds) ? documentIds : [],
         history: historyItems,
         previousResponseId: conversation.lastResponseId,
+        configOverride,
         onEvent: (ev) => {
           if (ev.type === 'citation') collectedSources.push(ev.citation);
           if (ev.type === 'error') errorEvent = ev;

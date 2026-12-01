@@ -103,9 +103,25 @@ export default function AIChatWorkspace({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const getAiAuthHeaders = (): Record<string, string> => {
+    const hdrs: Record<string, string> = {};
+    try {
+      const raw = localStorage.getItem('rm_ai_config');
+      if (raw) {
+        const cfg = JSON.parse(raw);
+        if (cfg.aiProvider) hdrs['x-ai-provider'] = cfg.aiProvider;
+        if (cfg.groqApiKey) hdrs['x-groq-api-key'] = cfg.groqApiKey;
+        if (cfg.groqModel) hdrs['x-groq-model'] = cfg.groqModel;
+        if (cfg.openaiApiKey) hdrs['x-openai-api-key'] = cfg.openaiApiKey;
+        if (cfg.openaiModel) hdrs['x-openai-model'] = cfg.openaiModel;
+      }
+    } catch {}
+    return hdrs;
+  };
+
   const loadAiStatus = async () => {
     try {
-      const res = await fetch('/api/ai/status');
+      const res = await fetch('/api/ai/status', { headers: getAiAuthHeaders() });
       const data = await res.json();
       setAiStatus(data);
     } catch {}
@@ -404,7 +420,7 @@ export default function AIChatWorkspace({
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAiAuthHeaders() },
         body: JSON.stringify({
           prompt: promptText.trim(),
           mode,

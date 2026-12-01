@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 import prisma from '@/lib/db';
-import { getOpenAIConfig } from '@/lib/scientific-inference';
+import { getOpenAIConfig, RuntimeAIConfigOverrides } from '@/lib/scientific-inference';
 import { OperatingMode, QueryRoute, RoutingDecision } from '@/lib/ai-router';
 import { searchDocumentsHybrid, RetrievedDocumentPassage } from '@/lib/document-engine';
 import {
@@ -41,11 +41,17 @@ export interface RunGptSolParams {
   documentIds?: string[];
   history: { role: 'user' | 'assistant'; content: string }[];
   previousResponseId?: string | null;
+  configOverride?: RuntimeAIConfigOverrides;
   signal?: AbortSignal;
   onEvent: (event: StreamEventPayload) => void;
 }
 
-const GROQ_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+const GROQ_FALLBACK_MODELS = [
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'llama-3.3-70b-versatile',
+  'llama-3.1-8b-instant',
+];
 
 /**
  * Verifies active AI model identifier strictly from configuration.
@@ -429,24 +435,25 @@ async function runGroqStreamingChat(params: {
     const modelToUse = candidateModels[mIdx];
     const isOssModel = modelToUse.startsWith('openai/gpt-oss');
 
-    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+    const baseMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
       { role: 'system', content: instructions },
       ...compactHist.map((h) => ({ role: h.role, content: h.content })),
       { role: 'user', content: prompt },
     ];
 
-    const chatTools: any[] = [];
-    if (routing.useWebSearch && isOssModel) {
-      chatTools.push({ type: 'browser_search' });
-    } else if (routing.mode === 'researchmate' && !routing.useWebSearch) {
-      chatTools.push(...buildChatCompletionTools(hasDataset, hasDocuments));
-    }
+    const attemptWithTools = async (allowBrowserSearch: boolean) => {
+      const messages = [...baseMessages];
+      const chatTools: any[] = [];
+      if (routing.useWebSearch && isOssModel && allowBrowserSearch) {
+        chatTools.push({ type: 'browser_search' });
+      } else if (routing.mode === 'researchmate' && !routing.useWebSearch) {
+        chatTools.push(...buildChatCompletionTools(hasDataset, hasDocuments));
+      }
 
-    let fullText = '';
-    let lastChunkId: string | null = null;
-    let sawReasoning = false;
+      let fullText = '';
+      let lastChunkId: string | null = null;
+      let sawReasoning = false;
 
-    try {
       if (mIdx > 0) {
         onEvent({
           type: 'meta',
@@ -458,7 +465,7 @@ async function runGroqStreamingChat(params: {
       }
 
       for (let round = 0; round < 3; round++) {
-        if (routing.useWebSearch && round === 0) {
+        if (routing.useWebSearch && allowBrowserSearch && round === 0) {
           onEvent({
             type: 'status',
             phase: 'web_search',
@@ -481,7 +488,8 @@ async function runGroqStreamingChat(params: {
         if (isOssModel) {
           requestBody.reasoning_effort = routing.useWebSearch ? 'low' : 'medium';
         }
-        if (chatTools.length > 0) {
+        // Only supply tools before final round so last round always yields synthesized assistant text
+        if (chatTools.length > 0 && round < 2) {
           requestBody.tools = chatTools;
           requestBody.tool_choice = 'auto';
         }
@@ -601,6 +609,10 @@ async function runGroqStreamingChat(params: {
         }
       }
 
+      if (!fullText.trim()) {
+        throw new Error(`Model ${modelToUse} completed without streaming text output.`);
+      }
+
       onEvent({
         type: 'done',
         responseId: lastChunkId,
@@ -619,21 +631,25 @@ async function runGroqStreamingChat(params: {
         toolExecutions: precomputedTools,
         routeUsed: routing.route,
       };
+    };
+
+    try {
+      return await attemptWithTools(true);
     } catch (err: any) {
       const isAborted = signal?.aborted || err?.name === 'AbortError';
       if (isAborted) {
         onEvent({
           type: 'done',
           aborted: true,
-          responseId: lastChunkId,
+          responseId: null,
           model: modelToUse,
           provider: 'groq',
           routeUsed: routing.route,
           sources,
         });
         return {
-          fullText,
-          responseId: lastChunkId,
+          fullText: '',
+          responseId: null,
           model: modelToUse,
           provider: 'groq',
           sources,
@@ -642,21 +658,44 @@ async function runGroqStreamingChat(params: {
         };
       }
 
-      lastErr = err;
-      const isRateLimited =
-        err?.status === 429 || /rate_limit_exceeded|tokens per minute|TPM/i.test(String(err?.message || ''));
+      const msg = String(err?.message || '');
+      const status = err?.status;
 
-      // Retry seamlessly on next available Groq model ONLY if no text has streamed yet
-      if (isRateLimited && fullText.length === 0 && mIdx < candidateModels.length - 1) {
+      // If browser_search tool failed on this tier/model, retry same model directly without browser_search
+      if (routing.useWebSearch && isOssModel && (status === 400 || /browser_search|tool_use_failed|Failed to call a function/i.test(msg))) {
+        try {
+          onEvent({
+            type: 'status',
+            phase: 'reasoning',
+            message: `Answering directly via Groq (${modelToUse})...`,
+          });
+          return await attemptWithTools(false);
+        } catch (retryErr: any) {
+          lastErr = retryErr;
+        }
+      } else {
+        lastErr = err;
+      }
+
+      const isAuthErr = status === 401 || /invalid_api_key|incorrect api key/i.test(msg);
+      const isRecoverable =
+        !isAuthErr &&
+        (status === 429 ||
+          status === 404 ||
+          status === 400 ||
+          status === 503 ||
+          /rate_limit_exceeded|tokens per minute|TPM|model_not_found|decommissioned|completed without streaming/i.test(msg));
+
+      if (isRecoverable && mIdx < candidateModels.length - 1) {
         onEvent({
           type: 'status',
           phase: 'reasoning',
-          message: `Groq rate window active on ${modelToUse}; switching to ${candidateModels[mIdx + 1]}...`,
+          message: `Switching from ${modelToUse} to ${candidateModels[mIdx + 1]}...`,
         });
         continue;
       }
 
-      throw err;
+      throw lastErr;
     }
   }
 
@@ -672,9 +711,6 @@ export async function streamGptSolResponse(params: RunGptSolParams): Promise<{
   toolExecutions: DatasetToolExecution[];
   routeUsed: QueryRoute;
 }> {
-  const config = getOpenAIConfig();
-  const { provider, apiKey, baseURL, model } = config;
-  const activeModel = model || (provider === 'groq' ? 'openai/gpt-oss-120b' : 'gpt-6.2-sol');
   const {
     prompt,
     routing,
@@ -682,9 +718,13 @@ export async function streamGptSolResponse(params: RunGptSolParams): Promise<{
     datasetId,
     documentIds,
     history,
+    configOverride,
     signal,
     onEvent,
   } = params;
+  const config = getOpenAIConfig(configOverride);
+  const { provider, apiKey, baseURL, model } = config;
+  const activeModel = model || (provider === 'groq' ? 'openai/gpt-oss-120b' : 'gpt-6.2-sol');
 
   onEvent({
     type: 'meta',

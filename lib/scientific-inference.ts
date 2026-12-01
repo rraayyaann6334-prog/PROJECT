@@ -143,10 +143,34 @@ export function maskApiKey(key: string | undefined): string | null {
   return `${start}****${end}`;
 }
 
+export interface RuntimeAIConfigOverrides {
+  aiProvider?: string;
+  groqApiKey?: string;
+  groqModel?: string;
+  openaiApiKey?: string;
+  openaiModel?: string;
+}
+
+/**
+ * Extracts optional runtime AI overrides from request headers (used when configuring keys via Settings in serverless environments).
+ */
+export function extractAIConfigOverrides(headers?: Headers | null): RuntimeAIConfigOverrides | undefined {
+  if (!headers) return undefined;
+  const aiProvider = headers.get('x-ai-provider')?.trim();
+  const groqApiKey = headers.get('x-groq-api-key')?.trim();
+  const groqModel = headers.get('x-groq-model')?.trim();
+  const openaiApiKey = headers.get('x-openai-api-key')?.trim();
+  const openaiModel = headers.get('x-openai-model')?.trim();
+  if (!aiProvider && !groqApiKey && !groqModel && !openaiApiKey && !openaiModel) {
+    return undefined;
+  }
+  return { aiProvider, groqApiKey, groqModel, openaiApiKey, openaiModel };
+}
+
 /**
  * Reads active AI provider configuration (Groq primary by default, or OpenAI if explicitly configured).
  */
-export function getOpenAIConfig() {
+export function getOpenAIConfig(overrides?: RuntimeAIConfigOverrides) {
   let aiProvider = (process.env.AI_PROVIDER || '').trim().toLowerCase();
   let groqApiKey = (process.env.GROQ_API_KEY || '').trim();
   let groqModel = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim();
@@ -210,6 +234,16 @@ export function getOpenAIConfig() {
       }
     }
   } catch {}
+
+  if (overrides) {
+    if (!groqApiKey && overrides.groqApiKey) groqApiKey = overrides.groqApiKey;
+    if (!openaiApiKey && overrides.openaiApiKey) openaiApiKey = overrides.openaiApiKey;
+    if (overrides.groqModel) groqModel = overrides.groqModel;
+    if (overrides.openaiModel) openaiModel = overrides.openaiModel;
+    if (overrides.aiProvider && (overrides.groqApiKey || overrides.openaiApiKey)) {
+      aiProvider = overrides.aiProvider.toLowerCase();
+    }
+  }
 
   const useGroq =
     aiProvider === 'groq'
