@@ -684,7 +684,7 @@ export default function FigureStudioPage() {
               className="w-full px-3 py-2 rounded-lg bg-[#FAFAFA] border border-neutral-300 text-xs font-semibold focus:outline-none focus:border-[#0A0A0A]"
             >
               <optgroup label="A. Comparative & Distribution Plots">
-                <option value="box_jitter">1. Box Plot with Individual Data Jitter</option>
+                <option value="box_jitter">1. Box Plot</option>
                 <option value="grouped_bar_error">2. Grouped Bar Chart with Error Bars (SEM)</option>
                 <option value="bar">3. Bar Chart with Error Bars (SEM)</option>
                 <option value="violin">4. Violin Plot (KDE Envelope + Quartile Box)</option>

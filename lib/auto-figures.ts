@@ -203,7 +203,7 @@ export async function generateAllApplicableFigures(params: {
 
   const candidates: CandidateSpec[] = [];
 
-  // 1. Box Plot + Jitter
+  // 1. Box Plot
   if (primaryGroup && topNum) {
     candidates.push({
       chartType: 'box_jitter',
@@ -219,7 +219,7 @@ export async function generateAllApplicableFigures(params: {
   } else {
     candidates.push({
       chartType: 'box_jitter',
-      title: 'Box Plot with Jitter',
+      title: 'Box Plot',
       mappings: {},
       config: {},
       skipReason: 'Requires at least 1 categorical grouping variable and 1 numerical column.',

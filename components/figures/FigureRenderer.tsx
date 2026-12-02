@@ -212,7 +212,7 @@ export default function FigureRenderer({
             </>
           )}
 
-          {/* 2. BOX PLOT WITH JITTER + OUTLIERS */}
+          {/* 2. BOX PLOT WITH STATISTICAL OUTLIERS */}
           {c.type === 'box_jitter' && (
             <>
               {c.boxStats?.map((b: any) => {
@@ -232,18 +232,20 @@ export default function FigureRenderer({
                     <rect x={xLeft} y={yTop} width={boxWidth} height={boxHeight} fill={b.color} fillOpacity={0.38} stroke="#111111" strokeWidth={1.2} />
                     <line x1={xLeft} y1={c.yScale(b.median)} x2={xLeft + boxWidth} y2={c.yScale(b.median)} stroke="#111111" strokeWidth={2.2} />
 
-                    {b.jitterPoints?.map((pt: any, idx: number) => (
-                      <circle
-                        key={idx}
-                        cx={pt.x}
-                        cy={pt.y}
-                        r={pt.isOutlier ? 3 : 2.1}
-                        fill={pt.isOutlier ? (isGrayscale ? '#FFFFFF' : '#E63946') : '#111111'}
-                        fillOpacity={pt.isOutlier ? 0.95 : 0.45}
-                        stroke={pt.isOutlier ? '#111111' : 'none'}
-                        strokeWidth={pt.isOutlier ? 1.1 : 0}
-                      />
-                    ))}
+                    {b.jitterPoints
+                      ?.filter((pt: any) => pt.isOutlier)
+                      .map((pt: any, idx: number) => (
+                        <circle
+                          key={idx}
+                          cx={xCenter}
+                          cy={pt.y}
+                          r={2.8}
+                          fill={isGrayscale ? '#FFFFFF' : '#E63946'}
+                          fillOpacity={0.95}
+                          stroke="#111111"
+                          strokeWidth={1.1}
+                        />
+                      ))}
 
                     <text x={xCenter} y={innerHeight - 5} textAnchor="middle" fontSize={8} fontWeight="bold" fill="#333333">
                       n={b.n}

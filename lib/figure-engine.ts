@@ -340,7 +340,7 @@ export function computeFigureGeometry(params: {
   const hasCol = (name?: string) => Boolean(name && rowKeys.includes(name));
 
   // ------------------------------------------------------------------
-  // 1. BOX PLOT WITH JITTER & STATISTICAL SIGNIFICANCE
+  // 1. BOX PLOT & STATISTICAL SIGNIFICANCE
   // ------------------------------------------------------------------
   if (normalizedType === 'box_jitter') {
     if (!hasCol(xCol) || !hasCol(yCol)) {
@@ -390,18 +390,13 @@ export function computeFigureGeometry(params: {
       const whiskerHigh = inliers.length > 0 ? inliers[inliers.length - 1] : vals[vals.length - 1];
       const outliers = vals.filter((v) => v < lowFence || v > highFence);
 
-      const jitterSpread = Math.min(22, xScale.bandwidth() * 0.36);
-      const jitterPoints = vals.map((v, i) => {
-        // Deterministic pseudo-random horizontal offset via golden-ratio hash
-        const h = ((Math.sin((i + 1) * 12.9898 + idx * 78.233) * 43758.5453) % 1 + 1) % 1;
-        const offset = (h - 0.5) * jitterSpread;
-        return {
-          x: (xScale(grp) || 0) + xScale.bandwidth() / 2 + offset,
-          y: yScale(v),
-          val: v,
-          isOutlier: v < lowFence || v > highFence,
-        };
-      });
+      const xCenter = (xScale(grp) || 0) + xScale.bandwidth() / 2;
+      const outlierPoints = outliers.map((v) => ({
+        x: xCenter,
+        y: yScale(v),
+        val: v,
+        isOutlier: true,
+      }));
 
       return {
         group: grp,
@@ -414,7 +409,7 @@ export function computeFigureGeometry(params: {
         whiskerHigh,
         outlierCount: outliers.length,
         color: palette.colors[idx % palette.colors.length],
-        jitterPoints,
+        jitterPoints: outlierPoints,
       };
     });
 
@@ -1748,7 +1743,7 @@ export function buildFigureCaptionFromGeometry(
         ? s.groups.map((g: any) => `${g.group} (n=${g.n}, med=${g.median})`).join('; ')
         : '';
       const testTxt = s.statTest ? ` ${s.statTest.test}: p = ${s.statTest.pValue < 0.001 ? '< 0.001' : s.statTest.pValue.toFixed(4)}.` : '';
-      return `${title}. Box-and-whisker comparison of ${yLabelResolved} across ${xLabelResolved} cohorts [${grpTxt}]. Boxes span Q1–Q3 (IQR), horizontal bars mark medians, whiskers reflect Tukey 1.5×IQR bounds, and points plot observed individuals.${testTxt} (${preset.name} spec).`;
+      return `${title}. Box-and-whisker comparison of ${yLabelResolved} across ${xLabelResolved} cohorts [${grpTxt}]. Boxes span Q1–Q3 (IQR), horizontal bars mark medians, whiskers reflect Tukey 1.5×IQR bounds, and circles mark statistical outliers.${testTxt} (${preset.name} spec).`;
     }
     case 'grouped_bar_error':
     case 'bar': {

@@ -379,7 +379,7 @@ export function recommendFigures(
     const keyMetric = numericalCols.find((c) => c.includes('radius') || c.includes('mean')) || topNum;
     const secondaryMetric = numericalCols.find((c) => c.includes('texture') || c.includes('area') || c.includes('perimeter')) || secondNum;
 
-    // Rec 1: Diagnostic Box Plot with Jitter
+    // Rec 1: Diagnostic Box Plot
     recommendations.push({
       id: 'rec-diag-box',
       chartType: 'box_jitter',
@@ -666,7 +666,7 @@ export function recommendFigures(
       id: 'rec-pharm-box',
       chartType: 'box_jitter',
       title: `Therapeutic Suppression: ${cleanName(responseCol)} across ${cleanName(cohortCol)} Arms`,
-      rationale: `Evaluates primary trial endpoint divergence across randomized intervention cohorts with individual patient jitter.`,
+      rationale: `Evaluates primary trial endpoint divergence across randomized intervention cohorts using box-and-whisker quartiles.`,
       domainCategory: 'Primary Endpoint',
       columnMappings: { x: cohortCol, y: responseCol },
       figureConfig: {

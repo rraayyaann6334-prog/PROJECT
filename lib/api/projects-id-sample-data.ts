@@ -86,8 +86,7 @@ export async function POST(
             title: 'Biomarker Response (CRP)',
             xLabel: 'Treatment Cohort',
             yLabel: 'Post-Treatment CRP (mg/L)',
-            showJitter: true,
-            showPoints: true,
+            showPoints: false,
           }),
         },
       });
@@ -150,8 +149,7 @@ export async function POST(
             title: 'Diagnostic Divergence: Nuclear Radius (μm)',
             xLabel: 'Diagnosis (B: Benign, M: Malignant)',
             yLabel: 'Mean Radius (μm)',
-            showJitter: true,
-            showPoints: true,
+            showPoints: false,
           }),
         },
       });
